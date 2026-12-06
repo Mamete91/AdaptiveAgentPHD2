@@ -2045,8 +2045,90 @@ async function loadBrandInfo() {
 }
 
 
+// ===== §130 — GUIDA RAPIDA (IT/EN) =====
+// Pannello sopra la dashboard (non una finestra nuova: dentro NINA potrebbe
+// non aprirsi). La dashboard sotto continua ad aggiornarsi. La lingua scelta
+// resta ricordata in questo browser; se lo spazio non c'e', vale quella di sistema.
+const GUIDE_LANG_KEY = 'aa-guide-lang';
+
+function guideLangIniziale() {
+  try {
+    const s = localStorage.getItem(GUIDE_LANG_KEY);
+    if (s === 'it' || s === 'en') return s;
+  } catch (_e) { /* spazio non disponibile: si usa la lingua di sistema */ }
+  return String(navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en';
+}
+
+function applicaGuideLang(lang) {
+  document.documentElement.dataset.guideLang = lang;
+  document.querySelectorAll('.guide-lang-btn').forEach((b) => {
+    const on = b.dataset.lang === lang;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function setupGuide() {
+  const btn = el('guide-btn');
+  const ov = el('guide');
+  if (!btn || !ov) return;
+  const panel = ov.querySelector('.guide-panel');
+  const body = ov.querySelector('.guide-body');
+  const chiudi = el('guide-close');
+
+  applicaGuideLang(guideLangIniziale());
+
+  const apri = () => {
+    ov.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('guide-open');
+    (chiudi || panel).focus();
+  };
+  const chiudiGuida = () => {
+    ov.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('guide-open');
+    btn.focus();
+  };
+
+  btn.addEventListener('click', apri);
+  if (chiudi) chiudi.addEventListener('click', chiudiGuida);
+  ov.addEventListener('click', (e) => { if (e.target === ov) chiudiGuida(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !ov.hidden) chiudiGuida();
+  });
+
+  ov.querySelectorAll('.guide-lang-btn').forEach((b) => b.addEventListener('click', () => {
+    const lang = b.dataset.lang;
+    applicaGuideLang(lang);
+    try { localStorage.setItem(GUIDE_LANG_KEY, lang); } catch (_e) { /* solo comodita' */ }
+    if (body) body.scrollTop = 0;
+  }));
+
+  // Indice e rimandi: il titolo porta al capitolo e lo apre; il titolo in
+  // alto riporta all'indice della lingua visibile (come nella guida di AIS).
+  ov.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-vai]');
+    if (!a || !ov.contains(a)) return;
+    e.preventDefault();
+    const vai = a.dataset.vai;
+    if (vai === 'indice') {
+      if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const dest = document.getElementById(vai);
+    if (!dest) return;
+    if (dest.tagName === 'DETAILS') dest.open = true;
+    dest.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const s = dest.querySelector('summary');
+    if (s) s.focus({ preventScroll: true });
+  });
+}
+
+
 // ===== AVVIO =====
 document.addEventListener('DOMContentLoaded', () => {
+  setupGuide();           // §130 — prima di tutto: non dipende dall'Agente
   loadBrandInfo();
   setupDynamicPanels();   // §74
   connectWS();

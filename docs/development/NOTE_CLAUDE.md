@@ -6525,3 +6525,77 @@ con molti minuti senza guida. Niente studio della deriva: 12 minuti di partenza 
   RecenterIfNeededTests (10, con finti DispatchProxy: niente foto senza motivo, scarto 0,5' => niente, 6' =>
   ricentra e la guida riparte, solve fallito, centraggio fallito o che lancia, montatura parcheggiata o ferma, senza
   coordinate, salvataggio del campo).
+
+## §130 — Guida rapida dentro la dashboard, in italiano e in inglese (Agente 3.4.0)
+
+### Richiesta dell'operatore (29/11/2026)
+Una mini guida da aprire direttamente dalla dashboard, in posizione visibile, con l'icona del libro aperto: dalla
+installazione all'uso, Safety Monitor e Agente di guida con le funzioni principali. Leggera, "non una guida pesante che
+nessuno apre". In italiano e in inglese. Stile come la guida di AstroImage Strategy (AIS), con i titoli cliccabili che
+portano alla sezione.
+
+### Come e' fatta
+- Pulsante "Guida/Guide" con il libro aperto nella testata, accanto a Connesso/Disconnesso: sempre visibile, dentro
+  NINA e nel browser. Apre un pannello laterale SOPRA la dashboard (niente finestre nuove: dentro il WebView2 di NINA
+  potrebbero non aprirsi); la dashboard sotto continua ad aggiornarsi. Chiusura con la X, con Esc o cliccando fuori.
+  `setupGuide()` gira per primo al DOMContentLoaded: non dipende dall'Agente.
+- Cinque capitoli a fisarmonica (`<details>`): 01 Installazione, 02 La prima notte (PHD2 con server, monitor del cielo
+  connesso, Assistente di guida, schema Trigger On Unsafe con le due istruzioni e il significato del "!" rosso),
+  03 L'Agente di guida, 04 Il monitor del cielo (esempio della nube con i tempi veri), 05 Se qualcosa non va.
+  Indice in cima con i titoli cliccabili (apre il capitolo e ci scorre); il titolo in alto riporta all'indice; i
+  rimandi interni ("vedi il capitolo 02") sono link.
+- Due lingue nello stesso HTML (`.gl-it`/`.gl-en`), ne mostra una `html[data-guide-lang]`. Interruttore IT/EN in cima
+  alla guida; la scelta resta ricordata nel browser (localStorage, in try/catch: e' solo comodita'); senza scelta vale
+  la lingua di sistema. I nomi dei menu di NINA in italiano portano accanto quelli inglesi (Trigger On Unsafe...).
+- Stile ripreso dalla guida di AIS: notte, occhielli maiuscoli spaziati, numeri dei capitoli grandi e contornati,
+  passi in cerchi ambra, punti ciano luminosi, riquadri di nota con il bordo colorato. Font dei titoli Bahnschrift
+  (di Windows: funziona anche senza internet). Le icone della nube e del sole sono quelle del vocabolario §81.
+- Niente screenshot: invecchiano a ogni versione di NINA e appesantiscono.
+
+### Da dove vengono le cifre (regola: niente di inventato)
+Dai testi gia' rivisti sul codice: tooltip della dashboard 3.3.1 (§128-bis) e descrizioni del plugin 1.16.0.0 (§129):
+UNSAFE dopo circa 3 minuti e mezzo sotto meta' del sereno; SAFE dopo circa 2 minuti sopra l'80% per un minuto con la
+stella tracciata; 5 minuti se e' cambiata la stella di guida o la posa; Recovery probe "Riavvio guida dopo" 12 minuti;
+Recenter if needed 12 minuti senza guida, tolleranza di centraggio di NINA; finestra del meridiano (§72/§127).
+Requisiti: PHD2 2.6, NINA 3.2. Se queste cifre cambiano nel codice, va aggiornata anche la guida (commento in testa al
+blocco in index.html).
+
+### Insieme
+- LEGGIMI_PER_AVVIARE (build_dist.py): la parte sul plugin diceva ancora di copiare la cartella
+  "AdaptiveAgentForPHD2.NinaPlugin" (con WebView2 e altri file): ora e' la cartella "Adaptive Agent for PHD2" con la
+  sola DLL, i passi come nella guida, l'avviso di tenere una sola cartella del plugin quando si aggiorna e il rimando
+  al pulsante Guida. Tolta la frase "nessuna traccia residua" (il settings.json del plugin resta in
+  %LOCALAPPDATA%\NINA\Plugins\AdaptiveAgentForPHD2.NinaPlugin).
+- Prova nel browser (server di prova che serve la dashboard come l'Agente): apertura e chiusura, IT/EN ricordato,
+  indice e rimandi, titolo che riporta all'indice, Esc, larghezza 375 px senza scorrimento orizzontale, nessun errore
+  della guida in console.
+
+## §131 — "Agente offline" mentre PHD2 cadeva sulla camera di guida; avviso del plugin al ritorno online (plugin 1.16.1.0)
+
+### Fatti (notte 05-06/12/2026, Borno, CEM70 + RC8, log del Minix)
+- 20:12:50-20:13:02 la ASI220MM Mini (guida) sbaglia le pose (ZWO EXP_FAILED x3), PHD2 si riconnette, risbaglia, poi
+  MUORE dentro "Connecting to camera". Ogni riavvio (20:15, 20:16, 20:17, 20:21) muore nello stesso punto dopo
+  "Connetti tutto". 20:23:37 NINA vede la camera USB staccata e riattaccata dall'operatore, 20:27 spostata su un'altra
+  porta: dalle 20:28 PHD2 regge tutta la notte.
+- Nel log NINA "Adaptive Agent offline" a finestre (20:16-20:20, 10-40 s) e poi 20:21:32-20:24:27, sempre mentre PHD2
+  era dentro il collegamento alla camera. Le richieste /about scadono per timeout (5 s): l'"offline" cade 5 s dopo il
+  tick del timer (griglia 15 s), il ritorno online sul tick. La finestra lunga si chiude 50 s dopo il riattacco USB.
+- Al ritorno online, 5 volte: "a StatusChanged subscriber threw (The calling thread cannot access this object...)".
+
+### Verifiche
+- Riproduzione qui (finto PHD2 che accetta, risponde ~20 s e poi tiene il socket aperto senza rispondere, come PHD2
+  bloccato nel driver; Agente 3.4.0 compilato, dry-run; sonda /about ogni secondo con timeout 5 s come il plugin):
+  100 risposte su 100, tutte in pochi ms. L'Agente NON si blocca per un PHD2 muto (il server web e' in un thread suo,
+  nessun handler chiama PHD2, nessun lock tenuto durante le RPC). Causa piu' probabile dell'"offline": il blocco del
+  driver ZWO sul Minix (rallenta anche NINA, che usa lo stesso SDK per la camera di ripresa); non dimostrabile senza
+  l'hardware. Nessuna modifica all'Agente.
+- L'avviso del plugin invece e' un errore nostro: `AdaptiveAgentDashboardView.OnAgentHealthChanged` leggeva `IsLoaded`
+  (DependencyProperty) sul thread del timer => eccezione, pannello non ricaricato al ritorno online. Rischio nascosto:
+  `StatusChanged?.Invoke` si ferma alla prima eccezione, e gli ascoltatori iscritti dopo il pannello non ricevono
+  l'evento (il Safety Monitor, se si riconnette con il pannello gia' aperto, perderebbe "Agent reachable again").
+
+### Correzione (plugin 1.16.1.0)
+- Pannello: tutto il lavoro (controllo IsLoaded + ricarica) passa al thread UI con Dispatcher.BeginInvoke.
+- `EventiSicuri.ChiamaTutti`: StatusChanged e StatusUpdated chiamano ogni ascoltatore nel suo try/catch; chi lancia
+  finisce nel log con il nome, gli altri ricevono l'evento lo stesso.
+- Test: 106 (+3, EventiSicuriTests: ascoltatore che lancia in mezzo, nessun ascoltatore, tutti bene).

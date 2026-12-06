@@ -117,6 +117,8 @@ PASSI:
       dentro il pannello dockable di NINA - non serve aprire il browser.
    Nella card 'Auto-calibrazione' vedrai la pixel scale rilevata e
    il progresso della baseline (es. 12/60 -> 60/60).
+   In alto a destra nella dashboard il pulsante "Guida" spiega
+   installazione e uso, in italiano e in inglese.
 
 SEQUENZA TIPICA SE USI ANCHE IL PLUGIN NINA:
    PHD2 -> Avvia.bat -> NINA. Il pannello NINA carica la dashboard
@@ -179,71 +181,47 @@ FEEDBACK / SEGNALAZIONI:
 NOTA: config.toml e' impostato in modalita' LIVE (dry_run=false).
 
 ============================================================
- (*) COME INSTALLARE IL PLUGIN NINA (opzionale, semplicissimo)
+ (*) COME INSTALLARE IL PLUGIN NINA (opzionale, consigliato)
 ============================================================
 
-Il plugin "Adaptive Agent for PHD2 - Dashboard" e' una semplice
-cartella che va copiata dentro la cartella plugin di NINA. Non
-servono installer, non servono permessi di amministratore.
+Il plugin "Adaptive Agent for PHD2 - Dashboard" e' una sola cartella
+da copiare dentro la cartella plugin di NINA. Non servono installer
+ne' permessi di amministratore. Requisito: NINA 3.2 o successivo.
 
-PASSI:
+ 1. Chiudi NINA.
+ 2. In Esplora file incolla nella barra in alto questo indirizzo:
+       %LOCALAPPDATA%\\NINA\\Plugins\\3.0.0
+    e copiaci dentro la cartella del plugin "Adaptive Agent for PHD2"
+    (contiene AdaptiveAgentForPHD2.NinaPlugin.dll). Se Windows chiede
+    di sostituire i file, rispondi Si'.
+ 3. Estrai questo pacchetto dell'Agente nella cartella che preferisci
+    (non nei plugin di NINA).
+ 4. Riapri NINA: pagina Plugin -> "Adaptive Agent for PHD2 - Dashboard"
+    -> Settaggi. In "Percorso del launcher dell'Agente (Avvia.bat)"
+    premi "Sfoglia..." e scegli Avvia.bat in questa cartella.
+ 5. In Equipaggiamento -> Monitor di sicurezza scegli
+    "Adaptive Agent for PHD2 - Condizioni del Cielo" e connettilo.
+ 6. Impostato il percorso, l'Agente parte DA SOLO all'avvio di NINA e
+    si chiude con grazia alla chiusura, ripristinando i parametri PHD2.
+    Il pulsante "Avvia Adaptive Agent" nel pannello resta come riserva.
+ 7. Nella dashboard deve comparire "Connesso". Il pulsante "Guida" in
+    alto a destra spiega il resto (sequenza consigliata, cosa fa
+    l'Agente, il monitor del cielo, problemi frequenti), in italiano
+    e in inglese.
 
-1. Chiudi NINA se e' aperto.
+QUANDO AGGIORNI:
+- Se metti l'Agente nuovo in un'altra cartella, il percorso salvato
+  punta ancora alla vecchia: torna al passo 4 e riseleziona Avvia.bat.
+- Nei plugin di NINA deve restare una sola cartella di questo plugin:
+  se ne trovi una vecchia con un altro nome (per esempio
+  "AdaptiveAgentForPHD2.NinaPlugin"), cancellala con NINA chiuso.
 
-2. Apri Esplora Risorse di Windows e nella barra in alto incolla
-   questo indirizzo, poi premi Invio:
+Se il pannello del plugin resta bianco, installa Microsoft Edge
+WebView2 Runtime dal sito Microsoft e riavvia NINA (su Windows 11
+c'e' gia').
 
-      %LOCALAPPDATA%\\NINA\\Plugins\\3.0.0
-
-   Si aprira' la cartella plugin di NINA (il path completo e'
-   C:\\Users\\<TuoNomeUtente>\\AppData\\Local\\NINA\\Plugins\\3.0.0\\).
-
-3. Copia dentro quella cartella la cartella
-   "AdaptiveAgentForPHD2.NinaPlugin" che hai ricevuto.
-
-   Risultato finale (esempio):
-      C:\\Users\\Mario\\AppData\\Local\\NINA\\Plugins\\3.0.0\\
-         AdaptiveAgentForPHD2.NinaPlugin\\
-            AdaptiveAgentForPHD2.NinaPlugin.dll
-            (eventuali altri file)
-
-4. Riavvia NINA. Il pannello "Adaptive Agent for PHD2" comparira'
-   tra i pannelli dockable di NINA: aprilo e trascinalo dove
-   preferisci nel layout.
-
-REQUISITI:
-- NINA versione 3.x (testato su 3.3).
-- Microsoft Edge WebView2 Runtime installato (su Windows 11 c'e'
-  gia', su Windows 10 aggiornato di solito anche; se vedi schermo
-  bianco scaricalo dal sito Microsoft e riavvia NINA).
-
-PER DISINSTALLARLO: chiudi NINA, cancella la cartella
-"AdaptiveAgentForPHD2.NinaPlugin" dal path qui sopra, riavvia NINA.
-Nessuna traccia residua nel sistema.
-
-NOVITA' v1.1 (Launch Agent + badge stato):
-INSTALLAZIONE CON NINA (consigliata: non serve avviare nulla a mano)
-
-Servono due download: questo pacchetto e il plugin per NINA.
-
- 1. Estrai il contenuto dello ZIP del plugin in
-    %LOCALAPPDATA%\\NINA\\Plugins\\3.0.0 e riavvia NINA.
- 2. Estrai questo pacchetto nella cartella che preferisci.
- 3. In NINA apri le impostazioni del plugin Adaptive Agent e cerca
-    "Percorso del launcher dell'Agente (Avvia.bat)". Con "Sfoglia..."
-    seleziona il file Avvia.bat nella cartella appena estratta.
- 4. In Equipaggiamento -> Safety Monitor scegli il dispositivo
-    "Adaptive Agent for PHD2 - Condizioni del Cielo" e premi Connetti.
- 5. Impostato il percorso, l'Agente parte DA SOLO al successivo avvio
-    di NINA e si chiude con grazia alla chiusura, ripristinando i
-    parametri PHD2. Il pulsante "Avvia Adaptive Agent" nel pannello
-    resta come riserva per lanciarlo subito.
- 6. Nella dashboard deve comparire "Connesso"; avviata la guida
-    cominciano ad arrivare i dati di PHD2 e del monitoraggio cielo.
-
-ATTENZIONE QUANDO AGGIORNI: il percorso salvato punta ancora alla
-cartella della versione VECCHIA. Torna al passo 3 e riseleziona
-Avvia.bat nella cartella nuova.
+PER DISINSTALLARLO: chiudi NINA e cancella la cartella del plugin
+da %LOCALAPPDATA%\\NINA\\Plugins\\3.0.0.
 
 NOTA: il plugin e' opzionale. La dashboard via browser su
 http://localhost:8080 funziona sempre, anche senza plugin.

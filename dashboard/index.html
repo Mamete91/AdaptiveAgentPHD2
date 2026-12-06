@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-guide-lang="it">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,12 +29,266 @@
       </div>
     </div>
     <div class="header-right">
+      <!-- §130 — guida rapida IT/EN: sempre visibile, si apre sopra la dashboard -->
+      <button type="button" class="guide-btn" id="guide-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="guide"
+              title="Guida rapida: installazione e uso · Quick guide: installation and use">
+        <svg class="guide-book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.6C10.2 5.2 7.5 4.6 3.4 4.8v13.6c4.1-.2 6.8.4 8.6 1.8 1.8-1.4 4.5-2 8.6-1.8V4.8c-4.1-.2-6.8.4-8.6 1.8z"/><path d="M12 6.6v13.6"/><path d="M6 8.4c1.4 0 2.6.2 3.6.6M6 11.4c1.4 0 2.6.2 3.6.6M14.4 9c1-.4 2.2-.6 3.6-.6M14.4 12c1-.4 2.2-.6 3.6-.6"/></svg>
+        <span class="gl-it">Guida</span><span class="gl-en">Guide</span>
+      </button>
       <div class="connection-status" id="conn-status">
         <span class="status-dot disconnected"></span>
         <span id="conn-label">Disconnesso</span>
       </div>
     </div>
   </header>
+
+  <!-- §130 — GUIDA RAPIDA (IT/EN). Le cifre vengono dal codice e dai testi già rivisti
+       (tooltip della dashboard 3.3.1, descrizioni del plugin 1.16.0.0): se cambiano lì,
+       vanno cambiate anche qui. Niente screenshot: invecchiano a ogni versione di NINA. -->
+  <div class="guide-overlay" id="guide" hidden>
+    <aside class="guide-panel" role="dialog" aria-modal="true" aria-labelledby="guide-title" tabindex="-1">
+      <div class="guide-head">
+        <svg class="guide-book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.6C10.2 5.2 7.5 4.6 3.4 4.8v13.6c4.1-.2 6.8.4 8.6 1.8 1.8-1.4 4.5-2 8.6-1.8V4.8c-4.1-.2-6.8.4-8.6 1.8z"/><path d="M12 6.6v13.6"/><path d="M6 8.4c1.4 0 2.6.2 3.6.6M6 11.4c1.4 0 2.6.2 3.6.6M14.4 9c1-.4 2.2-.6 3.6-.6M14.4 12c1-.4 2.2-.6 3.6-.6"/></svg>
+        <div class="guide-titles">
+          <div class="g-occhiello"><span class="gl-it">Guida rapida</span><span class="gl-en">Quick guide</span></div>
+          <h2 id="guide-title"><a href="#" class="g-marchio" data-vai="indice" title="Torna all'indice · Back to contents">Adaptive Agent for PHD2</a></h2>
+        </div>
+        <div class="guide-lang" role="group" aria-label="Lingua · Language">
+          <button type="button" class="guide-lang-btn" data-lang="it" aria-pressed="true">IT</button>
+          <button type="button" class="guide-lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="guide-close" id="guide-close" title="Chiudi (Esc) · Close (Esc)" aria-label="Chiudi · Close">×</button>
+      </div>
+
+      <div class="guide-body">
+
+        <!-- ============================ ITALIANO ============================ -->
+        <section class="gl-it" lang="it">
+          <p class="g-attacco">Le cose essenziali, dall'installazione all'uso di ogni notte. Per i dettagli passa il mouse su qualsiasi riquadro della dashboard: ognuno ha la sua spiegazione.</p>
+
+          <nav class="g-indice" id="g-it-indice" aria-label="Indice">
+            <div class="g-intesta">Indice <span>tocca un titolo per andarci · «Adaptive Agent for PHD2» in alto riporta qui</span></div>
+            <ul>
+              <li><a href="#g-it-1" data-vai="g-it-1"><span class="g-in">01</span><span class="t">Installazione</span><span class="q">una volta sola</span></a></li>
+              <li><a href="#g-it-2" data-vai="g-it-2"><span class="g-in">02</span><span class="t">La prima notte</span><span class="q">collegare tutto</span></a></li>
+              <li><a href="#g-it-3" data-vai="g-it-3"><span class="g-in">03</span><span class="t">L'Agente di guida</span><span class="q">cosa fa da solo</span></a></li>
+              <li><a href="#g-it-4" data-vai="g-it-4"><span class="g-in">04</span><span class="t">Il monitor del cielo</span><span class="q">nubi e ripartenza</span></a></li>
+              <li><a href="#g-it-5" data-vai="g-it-5"><span class="g-in">05</span><span class="t">Se qualcosa non va</span><span class="q">soluzioni rapide</span></a></li>
+            </ul>
+          </nav>
+
+          <details class="g-cap" id="g-it-1" open>
+            <summary><span class="g-n">01</span><span class="g-tt"><span class="g-occhiello">Una volta sola</span><span class="g-h">Installazione</span></span><span class="g-dove">ZIP → <i>N.I.N.A.</i></span></summary>
+            <div class="g-cap-body">
+              <p>Servono <b>PHD2 2.6</b> o successivo e <b>N.I.N.A. 3.2</b> o successivo. Nello ZIP ci sono due cartelle: il plugin per N.I.N.A. e l'Agente.</p>
+              <ol class="g-passi">
+                <li><b>Il plugin</b>Chiudi N.I.N.A. e copia la cartella <b>Adaptive Agent for PHD2</b> dentro <code>%LOCALAPPDATA%\NINA\Plugins\3.0.0</code> (incolla il percorso nella barra di Esplora file). Se Windows chiede di sostituire i file, rispondi Sì.</li>
+                <li><b>L'Agente</b>Metti la cartella dell'Agente dove vuoi, per esempio in Documenti. Non va nei plugin di N.I.N.A.</li>
+                <li><b>Il collegamento</b>Riapri N.I.N.A. e vai nella pagina <b>Plugin</b> (l'icona del puzzle) → <b>Adaptive Agent for PHD2 — Dashboard</b> → <b>Settaggi</b>. In «Percorso del launcher dell'Agente (Avvia.bat)» premi <b>Sfoglia…</b> e scegli il file <b>Avvia.bat</b> nella cartella dell'Agente.</li>
+              </ol>
+              <p>Da qui in poi l'Agente parte da solo quando apri N.I.N.A. e si chiude quando lo chiudi, rimettendo in PHD2 i tuoi parametri di partenza.</p>
+              <div class="g-nota" style="--c: var(--g-ambra)">
+                <div class="g-nota-t">Quando aggiorni</div>
+                <p>Se metti l'Agente nuovo in un'altra cartella, riseleziona il suo Avvia.bat. Nei plugin di N.I.N.A. deve restare una sola cartella di questo plugin: se ne trovi una vecchia con un altro nome (per esempio <code>AdaptiveAgentForPHD2.NinaPlugin</code>), cancellala con N.I.N.A. chiuso.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-it-2">
+            <summary><span class="g-n">02</span><span class="g-tt"><span class="g-occhiello">Collegare tutto</span><span class="g-h">La prima notte</span></span><span class="g-dove">PHD2 · <i>N.I.N.A.</i></span></summary>
+            <div class="g-cap-body">
+              <ol class="g-passi">
+                <li><b>PHD2</b>Scegli il profilo del telescopio che usi e attiva <b>Strumenti → Abilita server</b>. Il resto l'Agente lo legge da PHD2 (scala dei pixel, soglie): nessun file da configurare.</li>
+                <li><b>Il monitor del cielo</b>In N.I.N.A., <b>Equipaggiamento → Monitor di sicurezza</b>, scegli <b>Adaptive Agent for PHD2 — Condizioni del Cielo</b> e premi il pulsante di accensione ⏻. Se «Nome» resta vuoto e «Sicuro» ha la croce rossa, non è ancora connesso.</li>
+                <li><b>L'Assistente di guida</b>Consigliato, una volta per setup: in PHD2 <b>Strumenti → Assistente di guida</b>, lascialo girare 4–5 minuti alla posa di guida che usi e premi <b>Applica</b>. L'Agente usa le sue misure: MinMove, intervallo di posa raccomandato e il «pavimento» del seeing.</li>
+                <li><b>La sequenza avanzata</b>Dentro il contenitore dell'oggetto (non alla radice della sequenza) aggiungi le due istruzioni del plugin:</li>
+              </ol>
+              <div class="g-albero">
+                <div class="g-t0">Attiva in condizioni non sicure <span class="g-alias">Trigger On Unsafe</span></div>
+                <div class="g-t1">Prima dell'attesa di condizioni sicure <span class="g-alias">Before Waiting For Safety</span></div>
+                <div class="g-t2">Recovery probe (Adaptive Agent)</div>
+                <div class="g-t1">Dopo l'attesa di condizioni sicure <span class="g-alias">After Waiting For Safety</span></div>
+                <div class="g-t2">Recenter if needed (Adaptive Agent)</div>
+              </div>
+              <p>Il <b>«!» rosso</b> accanto alle due istruzioni vuol dire solo che manca attrezzatura connessa: guida e monitor del cielo per Recovery probe, montatura e camera per Recenter if needed. Passaci sopra col mouse per leggere cosa manca: con tutto connesso sparisce.</p>
+              <div class="g-nota" style="--c: var(--g-rosso)">
+                <div class="g-nota-t">Da evitare</div>
+                <p>Nel ramo unsafe non mettere istruzioni che fermano la guida o parcheggiano (Park, Find Home, Stop Guiding): la guida è l'occhio che giudica il cielo.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-it-3">
+            <summary><span class="g-n">03</span><span class="g-tt"><span class="g-occhiello">Cosa fa da solo</span><span class="g-h">L'Agente di guida</span></span><span class="g-dove"><i>PHD2</i></span></summary>
+            <div class="g-cap-body">
+              <ul class="g-punti">
+                <li>Lavora accanto a PHD2 e ne guarda la guida minuto per minuto, confrontandola con la qualità tipica del tuo setup: la <b>baseline</b>, che misura da solo.</li>
+                <li>Quando il cielo cambia regola solo due parametri di PHD2, <b>Aggressività</b> e <b>MinMove</b>. Dopo ogni modifica misura il risultato: la tiene se la guida resta uguale o migliora, altrimenti torna indietro.</li>
+                <li>Riconosce <b>perché</b> la guida peggiora: seeing, deriva o correzioni eccessive. Con segnale debole o seeing cattivo può allungare la posa di guida, e la riporta indietro appena le condizioni lo permettono.</li>
+                <li>Non tocca mai montatura, calibrazione, dithering o backlash. All'avvio salva i tuoi parametri di PHD2 e alla chiusura li rimette.</li>
+                <li>Lavora solo sul tuo PC: non contatta servizi esterni.</li>
+              </ul>
+              <div class="g-nota">
+                <div class="g-nota-t">Sulla dashboard</div>
+                <p>Le cinque caselle in alto — Controllo adattivo, Guida, Cielo, Sessione, Recupero — dicono in un colpo d'occhio cosa sta succedendo. Nel riquadro «Seeing Diagnostic Engine» lascia la modalità <b>GUARDIAN</b>: è quella normale di lavoro.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-it-4">
+            <summary><span class="g-n">04</span><span class="g-tt"><span class="g-occhiello">Nubi e ripartenza</span><span class="g-h">Il monitor del cielo</span></span><span class="g-dove"><i>N.I.N.A.</i></span></summary>
+            <div class="g-cap-body">
+              <p>Il cielo lo giudica la <b>stella di guida</b>, misurata ogni pochi secondi anche a sequenza ferma. La camera di ripresa misura il cielo a ogni posa, solo come informazione.</p>
+              <div class="g-esempio">
+                <div class="g-ev g-ev-unsafe"><svg class="g-ico" aria-hidden="true"><use href="#i-nube"/></svg><div><b>Passa una nube</b>Il segnale della stella di guida scende sotto metà del sereno: dopo circa <b>3 minuti e mezzo</b> il monitor dice UNSAFE e N.I.N.A. sospende la sequenza.</div></div>
+                <div class="g-ev g-ev-safe"><svg class="g-ico" aria-hidden="true"><use href="#i-sole"/></svg><div><b>Torna il sereno</b>Il segnale resta sopra l'80% per un minuto, con la stella tracciata stabilmente: dopo circa <b>2 minuti</b> il monitor dice SAFE e la sequenza riparte da sola. Se nel frattempo è cambiata la stella di guida o la posa, il sereno deve durare <b>5 minuti</b>.</div></div>
+              </div>
+              <p class="g-tenue">Dichiara UNSAFE anche per stella persa a lungo, canale di guida muto mentre la guida era attesa, Agente irraggiungibile durante la sessione. Durante calibrazione, Assistente di guida e autofocus il giudizio sul cielo resta sospeso.</p>
+              <ul class="g-punti">
+                <li><b>Recovery probe</b> — durante l'attesa tiene viva la guida, senza scattare pose: la fa ripartire se si ferma o se la stella resta persa, e la rimette in moto ogni «Riavvio guida dopo» minuti di unsafe (di fabbrica 12). Finisce da sola quando il monitor torna SAFE.</li>
+                <li><b>Recenter if needed</b> — al ritorno del sereno controlla con un plate solve che l'oggetto sia ancora al centro, ma solo se durante l'unsafe c'è stato un meridian flip o la guida è rimasta persa o ferma almeno 12 minuti (di fabbrica). Ricentra solo se lo scarto supera la tolleranza di centraggio di N.I.N.A.</li>
+                <li><b>Meridian flip sotto le nubi</b> — il plugin lascia eseguire il flip all'ora giusta anche se è unsafe: senza questa protezione N.I.N.A. fermerebbe l'inseguimento e la notte finirebbe lì. L'inquadratura dopo il flip la controlla Recenter if needed.</li>
+              </ul>
+              <p class="g-tenue">Il monitor si limita a segnalare: N.I.N.A. resta il padrone della sequenza e i tuoi criteri di fine vincono sempre.</p>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-it-5">
+            <summary><span class="g-n">05</span><span class="g-tt"><span class="g-occhiello">Soluzioni rapide</span><span class="g-h">Se qualcosa non va</span></span></summary>
+            <div class="g-cap-body">
+              <dl class="g-faq">
+                <dt>In alto c'è «Disconnesso»</dt>
+                <dd>La dashboard non riceve dati dall'Agente: è stato chiuso o si è fermato. Dentro N.I.N.A. premi <b>Avvia Adaptive Agent</b> nel pannello del plugin; senza N.I.N.A. avvia <b>Avvia.bat</b>.</dd>
+                <dt>Nessun dato di guida</dt>
+                <dd>In PHD2 il server dev'essere attivo (Strumenti → Abilita server) e la guida avviata. Per provare il collegamento c'è <b>Diagnostica_Connessione.exe</b> nella cartella dell'Agente.</dd>
+                <dt>«!» rosso sulle istruzioni della sequenza</dt>
+                <dd>Manca attrezzatura connessa: vedi il <a href="#g-it-2" data-vai="g-it-2">capitolo 02</a>.</dd>
+                <dt>Dashboard da un altro PC o tablet</dt>
+                <dd>Apri <code>http://IP-del-PC:8080</code>. Se non si apre, esegui una volta <b>Sblocca_Firewall_8080.bat</b> con clic destro → Esegui come amministratore.</dd>
+                <dt>Cosa sta facendo l'Agente</dt>
+                <dd>Le sue decisioni sono nel «Log Decisioni Controller» in fondo alla dashboard. <b>Mostra_Log.bat</b> apre il log completo in sola lettura: chiuderlo è sempre sicuro.</dd>
+                <dt>Domande</dt>
+                <dd>La Community Telegram: il link è in fondo alla dashboard.</dd>
+              </dl>
+            </div>
+          </details>
+        </section>
+
+        <!-- ============================ ENGLISH ============================ -->
+        <section class="gl-en" lang="en">
+          <p class="g-attacco">The essentials, from installation to everyday use. For the details, hover over any tile of the dashboard: each one carries its own explanation.</p>
+
+          <nav class="g-indice" id="g-en-indice" aria-label="Contents">
+            <div class="g-intesta">Contents <span>tap a title to go there · «Adaptive Agent for PHD2» at the top brings you back</span></div>
+            <ul>
+              <li><a href="#g-en-1" data-vai="g-en-1"><span class="g-in">01</span><span class="t">Installation</span><span class="q">once only</span></a></li>
+              <li><a href="#g-en-2" data-vai="g-en-2"><span class="g-in">02</span><span class="t">The first night</span><span class="q">connect everything</span></a></li>
+              <li><a href="#g-en-3" data-vai="g-en-3"><span class="g-in">03</span><span class="t">The guiding Agent</span><span class="q">what it does by itself</span></a></li>
+              <li><a href="#g-en-4" data-vai="g-en-4"><span class="g-in">04</span><span class="t">The sky monitor</span><span class="q">clouds and resume</span></a></li>
+              <li><a href="#g-en-5" data-vai="g-en-5"><span class="g-in">05</span><span class="t">If something goes wrong</span><span class="q">quick fixes</span></a></li>
+            </ul>
+          </nav>
+
+          <details class="g-cap" id="g-en-1" open>
+            <summary><span class="g-n">01</span><span class="g-tt"><span class="g-occhiello">Once only</span><span class="g-h">Installation</span></span><span class="g-dove">ZIP → <i>N.I.N.A.</i></span></summary>
+            <div class="g-cap-body">
+              <p>You need <b>PHD2 2.6</b> or later and <b>N.I.N.A. 3.2</b> or later. The ZIP holds two folders: the N.I.N.A. plugin and the Agent.</p>
+              <ol class="g-passi">
+                <li><b>The plugin</b>Close N.I.N.A. and copy the <b>Adaptive Agent for PHD2</b> folder into <code>%LOCALAPPDATA%\NINA\Plugins\3.0.0</code> (paste the path into the File Explorer address bar). If Windows asks to replace the files, answer Yes.</li>
+                <li><b>The Agent</b>Put the Agent folder wherever you like, for example in Documents. It does not go into the N.I.N.A. plugins.</li>
+                <li><b>The link</b>Reopen N.I.N.A. and go to the <b>Plugins</b> page (the puzzle icon) → <b>Adaptive Agent for PHD2 — Dashboard</b> → <b>Settings</b>. Under «Path to the Agent launcher (Avvia.bat)» press <b>Browse…</b> and pick the <b>Avvia.bat</b> file in the Agent folder.</li>
+              </ol>
+              <p>From then on the Agent starts by itself when you open N.I.N.A. and closes when you close it, putting your starting PHD2 parameters back.</p>
+              <div class="g-nota" style="--c: var(--g-ambra)">
+                <div class="g-nota-t">When you update</div>
+                <p>If you put the new Agent in a different folder, select its Avvia.bat again. Only one folder of this plugin must stay in the N.I.N.A. plugins: if you find an old one with another name (for example <code>AdaptiveAgentForPHD2.NinaPlugin</code>), delete it with N.I.N.A. closed.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-en-2">
+            <summary><span class="g-n">02</span><span class="g-tt"><span class="g-occhiello">Connect everything</span><span class="g-h">The first night</span></span><span class="g-dove">PHD2 · <i>N.I.N.A.</i></span></summary>
+            <div class="g-cap-body">
+              <ol class="g-passi">
+                <li><b>PHD2</b>Select the profile of the telescope you use and turn on <b>Tools → Enable Server</b>. The Agent reads the rest from PHD2 (pixel scale, thresholds): no files to configure.</li>
+                <li><b>The sky monitor</b>In N.I.N.A., <b>Equipment → Safety Monitor</b>, choose <b>Adaptive Agent for PHD2 — Sky Conditions</b> and press the power button ⏻. If «Name» stays empty and «Safe» shows a red cross, it is not connected yet.</li>
+                <li><b>The Guiding Assistant</b>Recommended, once per setup: in PHD2 <b>Tools → Guiding Assistant</b>, let it run 4–5 minutes at the guide exposure you use, then press <b>Apply</b>. The Agent uses its measurements: MinMove, recommended exposure range and the seeing «floor».</li>
+                <li><b>The Advanced Sequence</b>Inside the target container (not at the sequence root) add the plugin's two instructions:</li>
+              </ol>
+              <div class="g-albero">
+                <div class="g-t0">Trigger On Unsafe</div>
+                <div class="g-t1">Before Waiting For Safety</div>
+                <div class="g-t2">Recovery probe (Adaptive Agent)</div>
+                <div class="g-t1">After Waiting For Safety</div>
+                <div class="g-t2">Recenter if needed (Adaptive Agent)</div>
+              </div>
+              <p>The <b>red «!»</b> next to the two instructions only means some equipment is not connected: guider and sky monitor for Recovery probe, mount and camera for Recenter if needed. Hover over it to read what is missing: with everything connected it disappears.</p>
+              <div class="g-nota" style="--c: var(--g-rosso)">
+                <div class="g-nota-t">Avoid</div>
+                <p>Do not put instructions that stop guiding or park (Park, Find Home, Stop Guiding) in the unsafe branch: guiding is the eye that judges the sky.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-en-3">
+            <summary><span class="g-n">03</span><span class="g-tt"><span class="g-occhiello">What it does by itself</span><span class="g-h">The guiding Agent</span></span><span class="g-dove"><i>PHD2</i></span></summary>
+            <div class="g-cap-body">
+              <ul class="g-punti">
+                <li>It runs alongside PHD2 and watches guiding minute by minute, comparing it with the typical quality of your setup: the <b>baseline</b>, which it measures by itself.</li>
+                <li>When the sky changes it adjusts only two PHD2 parameters, <b>Aggressiveness</b> and <b>MinMove</b>. After every change it measures the outcome: it keeps the change if guiding holds or improves, otherwise it goes back.</li>
+                <li>It recognizes <b>why</b> guiding gets worse: seeing, drift or over-correction. With a weak signal or bad seeing it can lengthen the guide exposure, and brings it back as soon as conditions allow.</li>
+                <li>It never touches mount, calibration, dithering or backlash settings. It saves your PHD2 parameters at start-up and puts them back at shutdown.</li>
+                <li>It works only on your PC: it contacts no external services.</li>
+              </ul>
+              <div class="g-nota">
+                <div class="g-nota-t">On the dashboard</div>
+                <p>The dashboard is in Italian. The five tiles at the top — Controllo adattivo (adaptive control), Guida (guiding), Cielo (sky), Sessione (session), Recupero (recovery) — tell you at a glance what is going on. In the «Seeing Diagnostic Engine» panel keep the <b>GUARDIAN</b> mode: it is the normal working mode.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-en-4">
+            <summary><span class="g-n">04</span><span class="g-tt"><span class="g-occhiello">Clouds and resume</span><span class="g-h">The sky monitor</span></span><span class="g-dove"><i>N.I.N.A.</i></span></summary>
+            <div class="g-cap-body">
+              <p>The <b>guide star</b> judges the sky: it is measured every few seconds, even while the sequence is paused. The imaging camera measures the sky on every frame, for information only.</p>
+              <div class="g-esempio">
+                <div class="g-ev g-ev-unsafe"><svg class="g-ico" aria-hidden="true"><use href="#i-nube"/></svg><div><b>A cloud passes</b>The guide-star signal drops below half of its clear-sky level: after about <b>3.5 minutes</b> the monitor reports UNSAFE and N.I.N.A. pauses the sequence.</div></div>
+                <div class="g-ev g-ev-safe"><svg class="g-ico" aria-hidden="true"><use href="#i-sole"/></svg><div><b>The sky clears</b>The signal stays above 80% for a minute, with the star tracked steadily: after about <b>2 minutes</b> the monitor reports SAFE and the sequence resumes by itself. If the guide star or the guide exposure changed meanwhile, the clear sky must last <b>5 minutes</b>.</div></div>
+              </div>
+              <p class="g-tenue">It also reports UNSAFE for a star lost for a long time, a guide channel gone silent while guiding was expected, and the Agent unreachable during a session. During calibration, the Guiding Assistant and autofocus the sky verdict is suspended.</p>
+              <ul class="g-punti">
+                <li><b>Recovery probe</b> — while waiting it keeps guiding alive, taking no exposures: it restarts guiding if it stops or if the star stays lost, and gets it going again every «Restart guiding after» minutes of unsafe (12 by default). It ends by itself when the monitor returns SAFE.</li>
+                <li><b>Recenter if needed</b> — when the sky is clear again it checks with a plate solve that the target is still centered, but only if a meridian flip ran during unsafe or guiding was lost or stopped for at least 12 minutes (default). It recenters only if the offset exceeds the N.I.N.A. centering tolerance.</li>
+                <li><b>Meridian flip under clouds</b> — the plugin lets the flip run on time even while unsafe: without this protection N.I.N.A. would stop tracking and the night would end there. Recenter if needed then checks the framing after the flip.</li>
+              </ul>
+              <p class="g-tenue">The monitor only reports: N.I.N.A. stays in charge of the sequence and your end-of-sequence criteria always win.</p>
+            </div>
+          </details>
+
+          <details class="g-cap" id="g-en-5">
+            <summary><span class="g-n">05</span><span class="g-tt"><span class="g-occhiello">Quick fixes</span><span class="g-h">If something goes wrong</span></span></summary>
+            <div class="g-cap-body">
+              <dl class="g-faq">
+                <dt>The top bar shows «Disconnesso» (disconnected)</dt>
+                <dd>The dashboard gets no data from the Agent: it was closed or it stopped. Inside N.I.N.A. press <b>Launch Adaptive Agent</b> in the plugin panel; without N.I.N.A. run <b>Avvia.bat</b>.</dd>
+                <dt>No guiding data</dt>
+                <dd>PHD2 must have its server on (Tools → Enable Server) and guiding running. To test the connection, run <b>Diagnostica_Connessione.exe</b> in the Agent folder.</dd>
+                <dt>Red «!» on the sequence instructions</dt>
+                <dd>Some equipment is not connected: see <a href="#g-en-2" data-vai="g-en-2">chapter 02</a>.</dd>
+                <dt>Dashboard from another PC or tablet</dt>
+                <dd>Open <code>http://PC-IP-address:8080</code>. If it does not load, run <b>Sblocca_Firewall_8080.bat</b> once with right click → Run as administrator.</dd>
+                <dt>What the Agent is doing</dt>
+                <dd>Its decisions are in the «Log Decisioni Controller» at the bottom of the dashboard. <b>Mostra_Log.bat</b> opens the full log read-only: closing it is always safe.</dd>
+                <dt>Questions</dt>
+                <dd>The Telegram community: the link is at the bottom of the dashboard.</dd>
+              </dl>
+            </div>
+          </details>
+        </section>
+
+      </div>
+    </aside>
+  </div>
 
   <!-- Main Grid -->
   <main class="main-grid">
