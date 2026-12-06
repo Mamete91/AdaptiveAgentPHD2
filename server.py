@@ -374,6 +374,13 @@ class NinaImageMetrics(BaseModel):
     # nessuna decisione la consuma. Serve a misurare, su notti reali, quanta parte del
     # calo del conteggio stelle è estinzione legittima invece che meteo.
     airmass: Optional[float] = Field(default=None, ge=0)
+    # §133 — stato del FUOCO alla posa (§102). Il plugin li invia dal 1.13.0.0, ma il
+    # §102 li aveva aggiunti solo a tracker e logger, non qui: pydantic scarta in
+    # silenzio i campi non dichiarati, quindi da agosto le due colonne del CSV sono
+    # rimaste vuote. Solo telemetria: nessuna decisione li legge.
+    focuser_position: Optional[float] = Field(default=None, ge=0)
+    # Nessun limite inferiore: sotto zero e' normale d'inverno (a Borno, -6 °C).
+    focuser_temperature: Optional[float] = None
 
 
 class NinaContext(BaseModel):

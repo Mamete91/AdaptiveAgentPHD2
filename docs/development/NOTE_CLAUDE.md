@@ -6654,3 +6654,43 @@ la sequenza possa usare la guida; un crash o un distacco volontario scollegano a
 - Comportamento reale di NINA quando la sonda chiama Connect sulla guida durante un Trigger On Unsafe (provato solo che
   compila sulle firme dell'SDK 3.2.0.9001: `Task<bool> Connect()`, `Task Disconnect()`). Da guardare nel log NINA la
   prima volta: "RecoveryProbe: N.I.N.A. is not connected to PHD2 — connecting the guider".
+
+## §133 — La temperatura del fuoco arrivava e veniva buttata via — agente v3.4.2 (2026-12-06)
+
+**Da dove nasce.** Notte 06/12 su NGC 1514: confrontando la guida con quella del 05/12 (fascia anticondensa
+accesa) e cercando il punto di rugiada, le colonne `focuser_position` / `focuser_temperature` del CSV di sessione
+sono risultate **vuote in tutte le 13.908 righe** delle due notti, mentre NINA il valore lo ha (e' nelle
+intestazioni FITS: FOCTEMP -6,2 °C).
+
+### Fatti verificati
+- Il plugin li invia dal 1.13.0.0 (§102): `AgentTelemetryForwarder` su `ImageSaved`, `md.Focuser.Position` /
+  `Temperature`, la temperatura con `AddIfFinite` (sotto zero ammessa).
+- Il §102 (commit 22ea805) aveva toccato solo `logger.py`, `nina_indices.py` e i test, **non `server.py`**: il
+  modello pydantic `NinaImageMetrics` non dichiarava i due campi e pydantic li scartava in silenzio. Prova diretta:
+  `NinaTelemetryPayload.model_validate(...)` con i due campi -> nel dump `airmass` c'e', i due campi del fuoco no.
+- I test del §102 alimentavano il tracker a mano, quindi non passavano dall'endpoint: per questo non l'hanno visto.
+- La riserva del §103 ("fix `IFocuserMediator.GetInfo()` del §102") partiva dall'idea che il dato mancasse lato
+  plugin: il punto di rottura trovato e' invece lato Agente.
+
+### Decisione dell'operatore
+Analisi e proposta "stazione meteo locale -> Agente" (Ecowitt IBORNO15, 192.168.1.102, server fai-da-te):
+approvati i passi 1, 2, 3; autorizzato per ora **solo il passo 1**, questa correzione.
+
+### Implementazione
+- `server.py`, `NinaImageMetrics`: `focuser_position` (>= 0) e `focuser_temperature` (nessun limite inferiore).
+  Solo telemetria, come al §102: nessuna decisione li legge.
+- `tests/test_focus_telemetry.py`, `TestPassaDalServer` (+4): dal POST `/nina/telemetry` fino alla riga del CSV
+  (anche sotto zero e con lo zero), senza focheggiatore le colonne restano vuote, e un test di guardia: ogni
+  `img.get("x")` letto in `phd2_agent/` deve essere dichiarato nel modello dell'endpoint. Senza la correzione 3 dei
+  4 falliscono.
+- `__about__.py` 3.4.2.
+
+### Non verificato
+- Che il payload reale del plugin contenga i due campi: il codice li aggiunge e il FITS li ha, ma la prova e' la
+  prima notte con l'Agente 3.4.2 (colonne del CSV piene, `/status` -> `nina.metrics.image.focuser_temperature`).
+
+### Aperto
+- La EAF segna diversi gradi meno dell'aria: stanotte -6,1 °C contro -1,1 °C di OpenWeatherMap, e l'operatore riferisce
+  che anche la sua stazione Ecowitt segna molto piu' della EAF. Ipotesi da verificare con i dati della stazione (passo 2): la EAF e' un oggetto esposto al cielo e irraggia, la stazione
+  misura l'aria in uno schermo; inversione termica al suolo; precisione del sensore EAF. La EAF NON va usata come
+  temperatura dell'aria.

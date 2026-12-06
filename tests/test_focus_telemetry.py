@@ -169,5 +169,100 @@ class TestGraceful(unittest.TestCase):
             self.assertEqual(r[c], "")
 
 
+# ---------------------------------------------------------------------------
+# §133 — la strada VERA: dal POST del plugin fino alla riga del CSV.
+#
+# I test qui sopra alimentano il tracker a mano e per questo non si sono accorti
+# che il modello pydantic dell'endpoint `/nina/telemetry` non dichiarava i due
+# campi: pydantic li scartava in silenzio e da agosto 2026 le colonne sono
+# rimaste vuote (13.908 righe di due notti, nemmeno un valore). Questi test
+# passano dal server, come fa il plugin.
+# ---------------------------------------------------------------------------
+try:
+    from fastapi.testclient import TestClient
+    _HAS_TESTCLIENT = True
+except Exception:  # pragma: no cover - dipende dall'ambiente
+    TestClient = None  # type: ignore
+    _HAS_TESTCLIENT = False
+
+
+def _payload(**fuoco):
+    img = {"hfr": 3.8, "star_count": 217, "median_adu": 507.0, "filter": "O",
+           "exposure_s": 300.0, "airmass": 1.04}
+    img.update(fuoco)
+    return {"schema_version": 1, "source": "nina-plugin", "image": img,
+            "context": {"target": "NGC 1514"}}
+
+
+@unittest.skipUnless(_HAS_TESTCLIENT, "fastapi TestClient non disponibile (manca httpx)")
+class TestPassaDalServer(unittest.TestCase):
+
+    def setUp(self):
+        import server
+        from phd2_agent.nina_telemetry import NinaTelemetryStore
+        self.server = server
+        self.tracker = TransparencyTracker(enabled=True, now_fn=_Orologio())
+        server.set_nina_store(NinaTelemetryStore(enabled=True))
+        server.set_transparency_tracker(self.tracker)
+        server.set_global_state(None, None, None)
+        self.client = TestClient(server.app)
+
+    def tearDown(self):
+        self.server.set_nina_store(None)
+        self.server.set_transparency_tracker(None)
+
+    def _riga_csv(self):
+        with tempfile.TemporaryDirectory() as d:
+            lg = SessionLogger(csv_dir=d)
+            lg.bind_controller(SimpleNamespace(
+                transparency_tracker=self.tracker, diagnostic_engine=None,
+                cfg=SimpleNamespace(thresholds=SimpleNamespace(rms_high=0.8, rms_low=0.35))))
+            lg.log_snapshot(_snapshot(self.tracker), [])
+            lg.close()
+            with open(lg._csv_path, encoding="utf-8") as fh:
+                return list(_csv.DictReader(fh))[-1]
+
+    def test_il_fuoco_arriva_fino_al_csv(self):
+        r = self.client.post("/nina/telemetry",
+                             json=_payload(focuser_position=38550.0, focuser_temperature=-6.06))
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json()["accepted"])
+        img = self.client.get("/status").json()["nina"]["metrics"]["image"]
+        self.assertEqual(img["focuser_position"], 38550.0)
+        self.assertEqual(img["focuser_temperature"], -6.06)
+        riga = self._riga_csv()
+        self.assertEqual(float(riga["focuser_position"]), 38550.0)
+        self.assertEqual(float(riga["focuser_temperature"]), -6.06,
+                         "la temperatura sotto zero deve arrivare fino al CSV")
+
+    def test_lo_zero_passa_come_valore(self):
+        self.client.post("/nina/telemetry",
+                         json=_payload(focuser_position=0.0, focuser_temperature=0.0))
+        b = self.tracker.status_block()
+        self.assertEqual(b["focuser_position"], 0.0)
+        self.assertEqual(b["focuser_temperature"], 0.0)
+
+    def test_senza_focheggiatore_resta_vuoto_e_accettato(self):
+        r = self.client.post("/nina/telemetry", json=_payload())
+        self.assertTrue(r.json()["accepted"])
+        riga = self._riga_csv()
+        for c in NUOVE:
+            self.assertEqual(riga[c], "")
+
+    def test_ogni_campo_letto_dal_tracker_e_dichiarato_nel_modello(self):
+        """La causa del difetto, resa impossibile da ripetere: se il codice legge
+        `img.get("x")`, il modello dell'endpoint deve dichiarare `x`, altrimenti
+        pydantic lo scarta prima che arrivi."""
+        import pathlib
+        import re
+        letti = set()
+        for py in pathlib.Path(__file__).resolve().parent.parent.joinpath("phd2_agent").glob("*.py"):
+            letti |= set(re.findall(r'\bimg\.get\("([a-z_]+)"', py.read_text(encoding="utf-8")))
+        self.assertIn("focuser_temperature", letti)   # la ricerca trova davvero qualcosa
+        mancanti = letti - set(self.server.NinaImageMetrics.model_fields)
+        self.assertEqual(mancanti, set(),
+                         f"campi letti dal codice ma scartati dall'endpoint: {sorted(mancanti)}")
+
+
 if __name__ == "__main__":
     unittest.main()
