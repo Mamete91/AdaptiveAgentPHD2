@@ -590,3 +590,17 @@ snr_ref_freeze_max_min    = 90.0
 # della posa di guida in PHD2 segue le stesse regole (la SNR cambia con la posa).
 ponte_stella_max_s        = 120.0
 
+
+[meteo_locale]
+# §134 — stazione meteo LOCALE (Ecowitt) -> Agente. Nell'app Ecowitt: Altri ->
+# Server di caricamento fai-da-te -> Personalizzato, protocollo «Ecowitt», server =
+# indirizzo di questo PC, porta = [dashboard] port (8080), percorso /meteo/ecowitt,
+# intervallo 60 s, Abilitato. Solo ricezione: i valori (°C, hPa, m/s, mm) compaiono in
+# /status -> meteo_locale. Nessuna decisione li legge (punto di rugiada/brina e
+# margine col telescopio = passo successivo).
+enabled           = true     # false = kill-switch: l'invio e' respinto e nulla e' salvato.
+staleness_seconds = 180.0    # oltre questo tempo senza invii la lettura e' "vecchia"
+passkey           = ""       # vuoto = accetta qualunque stazione. Per accettare solo la
+                             # propria, copiare qui /status -> meteo_locale.passkey_visto.
+salva_grezzi      = true     # prime notti: ogni invio cosi' com'e' in logs/meteo_ecowitt_*.jsonl
+                             # (per vedere i campi veri di QUESTO firmware). false a regime.

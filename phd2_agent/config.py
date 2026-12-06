@@ -518,6 +518,19 @@ class NinaTelemetryConfig:
 
 
 @dataclass
+class MeteoLocaleConfig:
+    """§134 — stazione meteo locale (Ecowitt, «server di caricamento fai-da-te» col
+    protocollo Ecowitt) -> POST /meteo/ecowitt. Solo ricezione ed esposizione in
+    /status: nessuna decisione la legge. enabled=True di default, inerte finche' la
+    stazione non invia. enabled=False = kill-switch (accepted=false, nulla salvato).
+    """
+    enabled: bool = True
+    staleness_seconds: float = 180.0   # 3 invii persi (intervallo 60 s) -> lettura vecchia
+    passkey: str = ""                  # vuoto = accetta ogni stazione; /status mostra quella vista
+    salva_grezzi: bool = True          # prime notti: invii cosi' come arrivano, in logs/
+
+
+@dataclass
 class NinaIndicesConfig:
     """§45 — Indici Layer-2 derivati dalla telemetria NINA (N1 Transparency Index).
 
@@ -633,6 +646,7 @@ class AgentConfig:
     nina_indices: NinaIndicesConfig = field(default_factory=NinaIndicesConfig)
     recovery_hint: RecoveryHintConfig = field(default_factory=RecoveryHintConfig)      # §57 S2
     guide_health: GuideHealthConfig = field(default_factory=GuideHealthConfig)        # §68
+    meteo_locale: MeteoLocaleConfig = field(default_factory=MeteoLocaleConfig)        # §134
 
 
 def _normalize_loopback(host: str, what: str) -> str:
@@ -1010,5 +1024,15 @@ def load_config(path: str | Path = "config.toml") -> AgentConfig:
         cfg.recovery_hint.sustained_seconds_dopo_cambio_in_unsafe = float(
             rh.get("sustained_seconds_dopo_cambio_in_unsafe",
                    cfg.recovery_hint.sustained_seconds_dopo_cambio_in_unsafe))
+
+    # §134 — stazione meteo locale. Sezione assente -> default (attivo ma inerte).
+    if "meteo_locale" in raw:
+        ml = raw["meteo_locale"]
+        cfg.meteo_locale = MeteoLocaleConfig(
+            enabled=bool(ml.get("enabled", True)),
+            staleness_seconds=float(ml.get("staleness_seconds", 180.0)),
+            passkey=str(ml.get("passkey", "") or ""),
+            salva_grezzi=bool(ml.get("salva_grezzi", True)),
+        )
 
     return cfg

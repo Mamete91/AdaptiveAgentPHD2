@@ -33,6 +33,7 @@ from phd2_agent.controller import AdaptiveController
 from phd2_agent.logger import SessionLogger
 from phd2_agent.config import load_config
 from phd2_agent.nina_telemetry import NinaTelemetryStore
+from phd2_agent.meteo_locale import MeteoLocaleStore
 from phd2_agent.nina_indices import TransparencyTracker
 from phd2_agent.recovery_hint import RecoveryHintTracker
 from phd2_agent.guide_health import GuideHealthTracker
@@ -188,19 +189,31 @@ def main():
     # fino a ora l'agente ignorava del tutto.
     guide_health = GuideHealthTracker(cfg.guide_health)
 
+    # §134 — stazione meteo locale (Ecowitt): solo ricezione per /status. Gli invii
+    # grezzi delle prime notti vanno accanto ai CSV di sessione.
+    meteo_store = MeteoLocaleStore(
+        enabled=cfg.meteo_locale.enabled,
+        staleness_seconds=cfg.meteo_locale.staleness_seconds,
+        passkey=cfg.meteo_locale.passkey,
+        salva_grezzi=cfg.meteo_locale.salva_grezzi,
+        cartella_grezzi=cfg.logging.csv_dir,
+    )
+
     # --- Dashboard ---
 
     if not args.no_dashboard:
         try:
             from server import (start_server, set_global_state, set_nina_store,
                                  set_transparency_tracker, set_recovery_hint_tracker,
-                                 set_guide_health, set_safety_state_store)
+                                 set_guide_health, set_safety_state_store,
+                                 set_meteo_store)
             set_global_state(controller, analyzer, session_logger)
             set_nina_store(nina_store)
             set_transparency_tracker(transparency_tracker)
             set_recovery_hint_tracker(recovery_hint_tracker)
             set_guide_health(guide_health)
             set_safety_state_store(safety_state)
+            set_meteo_store(meteo_store)
             dash_thread = threading.Thread(
                 target=start_server,
                 kwargs={"host": cfg.dashboard.host, "port": cfg.dashboard.port},

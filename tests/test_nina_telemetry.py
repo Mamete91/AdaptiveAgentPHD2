@@ -311,12 +311,13 @@ class TestGracefulAbsent(unittest.TestCase):
         body = _client().get("/status").json()
         self.assertEqual(set(body.keys()),
                          {"timestamp", "controller", "analyzer", "nina", "recovery_hint",
-                          "guide_health", "safety"})
+                          "guide_health", "safety", "meteo_locale"})
         self.assertFalse(body["recovery_hint"]["enabled"])   # tracker non registrato
         body.pop("nina")
         body.pop("recovery_hint")
         body.pop("guide_health")   # §68 — osservabilità canale di guida
         body.pop("safety")         # §73 — riflesso stato Safety Monitor
+        body.pop("meteo_locale")   # §134 — stazione meteo locale (solo ricezione)
         self.assertEqual(set(body.keys()), {"timestamp", "controller", "analyzer"})
 
 

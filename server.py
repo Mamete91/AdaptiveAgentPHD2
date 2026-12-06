@@ -5,6 +5,7 @@ Espone:
   GET  /status          → stato attuale del controller in JSON
   GET  /history         → ultime N azioni del controller
   POST /config/dry_run  → attiva/disattiva modalità DRY_RUN
+  POST /meteo/ecowitt   → §134 invii della stazione meteo locale (protocollo Ecowitt)
   WS   /ws              → stream eventi (GuideStep processati + azioni)
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ import time
 from typing import Any, Optional
 
 import uvicorn
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -50,6 +51,8 @@ _transparency_tracker = None
 _recovery_hint_tracker = None
 _guide_health = None
 _safety_state = None
+# §134 — stazione meteo locale (Ecowitt). None => blocco meteo_locale "assente".
+_meteo_store = None
 # §58 — callback di spegnimento graceful (registrata da main.py: setta _stop_event).
 # None => POST /shutdown risponde 503 (es. server usato in contesti senza main loop).
 _shutdown_callback = None
@@ -94,6 +97,12 @@ def set_guide_health(tracker) -> None:
     SOLO misura, nessuna decisione — il latch vive nel plugin). /status.guide_health."""
     global _guide_health
     _guide_health = tracker
+
+
+def set_meteo_store(store) -> None:
+    """§134 — registra lo store della stazione meteo locale (POST /meteo/ecowitt)."""
+    global _meteo_store
+    _meteo_store = store
 
 
 def set_safety_state_store(store) -> None:
@@ -285,6 +294,14 @@ async def get_status():
         logger.exception("Errore leggendo SafetyStateStore in /status")
         safety = {"state": "UNKNOWN", "fresh": False}
 
+    # §134 — stazione meteo locale (solo ricezione; nessuna decisione la legge).
+    try:
+        meteo = (_meteo_store.status_block() if _meteo_store is not None
+                 else {"enabled": False, "connected": False, "fresh": False})
+    except Exception:
+        logger.exception("Errore leggendo MeteoLocaleStore in /status")
+        meteo = {"enabled": False, "connected": False, "fresh": False}
+
     return JSONResponse({
         "timestamp": time.time(),
         "controller": ctrl_status,
@@ -293,6 +310,7 @@ async def get_status():
         "recovery_hint": _con_giudice_pronto(recovery_hint, guide_health),
         "guide_health": guide_health,
         "safety": safety,
+        "meteo_locale": meteo,
     })
 
 
@@ -458,6 +476,28 @@ async def ingest_nina_telemetry(payload: NinaTelemetryPayload):
         logger.exception("Errore aggiornando NinaTelemetryStore (telemetria scartata)")
         return JSONResponse({"accepted": False, "reason": "store_error"})
     return JSONResponse({"accepted": True, "schema_version": payload.schema_version})
+
+
+@app.post("/meteo/ecowitt")
+@app.post("/meteo/ecowitt/")
+async def ingest_meteo_ecowitt(request: Request):
+    """§134 — un invio del «server di caricamento fai-da-te» della stazione Ecowitt
+    (protocollo Ecowitt: POST application/x-www-form-urlencoded, ogni 60 s).
+
+    Il corpo si legge grezzo e lo interpreta MeteoLocaleStore (niente python-multipart).
+    Risponde sempre 200: la stazione non guarda la risposta, e un errore nostro non
+    deve farle ritentare a raffica. Non chiama mai controller/motore/leve.
+    """
+    store = _meteo_store
+    if store is None:
+        return JSONResponse({"accepted": False, "reason": "no store"})
+    try:
+        corpo = await request.body()
+        mittente = request.client.host if request.client else None
+        return JSONResponse(store.ingest(corpo, mittente))
+    except Exception:
+        logger.exception("Errore ricevendo i dati della stazione meteo (invio scartato)")
+        return JSONResponse({"accepted": False, "reason": "store_error"})
 
 
 # §59 — watchdog di auto-terminazione: dopo aver accettato /shutdown, l'agente

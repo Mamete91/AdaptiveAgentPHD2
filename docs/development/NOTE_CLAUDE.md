@@ -6694,3 +6694,53 @@ approvati i passi 1, 2, 3; autorizzato per ora **solo il passo 1**, questa corre
   che anche la sua stazione Ecowitt segna molto piu' della EAF. Ipotesi da verificare con i dati della stazione (passo 2): la EAF e' un oggetto esposto al cielo e irraggia, la stazione
   misura l'aria in uno schermo; inversione termica al suolo; precisione del sensore EAF. La EAF NON va usata come
   temperatura dell'aria.
+
+## §134 — La stazione meteo locale arriva all'Agente (fase 2) — agente v3.5.0 (2026-12-07)
+
+**Perche'.** Per decidere quando serve la fascia anticondensa (sospettata di peggiorare guida e FWHM sull'RC8,
+§133 "Da dove nasce") serve il punto di rugiada vero di Borno. OpenWeatherMap in NINA e' una stima di zona. La
+stazione dell'operatore (Ecowitt, Weather Underground IBORNO15) e' sulla rete di casa.
+
+### Fatti verificati (06/12/2026)
+- La stazione e' a 192.168.1.102 (MAC F0:08:D1:07:3B:7A, "EasyWeather-WIFI3B7A", firmware EasyWeather V1.7.6).
+  Non risponde al ping; si trova con la scoperta Ecowitt (UDP 46000, FF FF 12 00 04 16).
+- API locale TCP 45000: risponde a 0x50 (firmware), 0x26 (MAC), 0x2A (impostazioni Weather Underground, chiave in
+  chiaro); **non risponde a 0x27 (dati in diretta)**, 15 s di silenzio per due volte. Niente pagina web.
+- L'app ha il «Server di caricamento fai-da-te» -> «Personalizzato»: protocollo Wunderground/Ecowitt, server,
+  percorso, porta, intervallo (60 s). Il 06/12 era «Disabilitato».
+- L'Agente non ha `python-multipart`: `request.form()` di FastAPI non e' disponibile.
+
+### Decisione dell'operatore
+Passi 1-2-3 approvati; dopo il §133 (passo 1) autorizzata la **fase 2 col protocollo Ecowitt**. Prima fase solo
+numeri: nessuna soglia, nessun colore, nessun calcolo del punto di rugiada (passo 3).
+
+### Implementazione
+- `phd2_agent/meteo_locale.py` (nuovo), Layer-1 come `nina_telemetry`: legge il corpo
+  `application/x-www-form-urlencoded` a mano (`urllib.parse`), converte in °C, hPa, m/s, mm (`converti`, i campi
+  assenti o non numerici si omettono), tiene ultima lettura, ora di arrivo, freschezza (180 s), contatori,
+  PASSKEY visto, `stationtype`/`model`/`dateutc`, elenco dei campi ricevuti. Filtro PASSKEY opzionale (vuoto =
+  accetta tutto). `salva_grezzi`: ogni invio accettato, cosi' com'e', in `logs/meteo_ecowitt_<avvio>.jsonl`; un
+  errore di scrittura si logga una volta e non ferma la ricezione.
+- `server.py`: `POST /meteo/ecowitt` (anche con la barra finale), risponde sempre 200; blocco `meteo_locale` in
+  `/status`; `set_meteo_store()`.
+- `config.py` / `config.toml`: sezione `[meteo_locale]` (`enabled`, `staleness_seconds`, `passkey`,
+  `salva_grezzi`), assente -> valori di fabbrica. `main.py`: store creato e registrato, file grezzi in
+  `[logging] csv_dir`.
+- Test: `tests/test_meteo_locale.py` (+23: conversioni, tolleranza, freschezza, filtro, kill-switch, file grezzi,
+  cartella non scrivibile, concorrenza, config, isolamento dai moduli decisionali, endpoint via TestClient);
+  aggiornato `test_status_shape_diff_only_nina` col nuovo blocco. Suite **779**.
+- `__about__.py` 3.5.0.
+
+### Da impostare nell'app (operatore), dopo l'installazione sul Minix
+Protocollo **Ecowitt**, server 192.168.1.105, percorso `meteo/ecowitt`, porta 8080, intervallo 60 s, Abilitato,
+Salva. I dati arrivano solo quando l'Agente e' acceso.
+
+### Non verificato
+- Quali campi invia davvero QUESTO firmware col protocollo Ecowitt: il corpo dei test segue la documentazione,
+  non una cattura. Prima notte: leggere `logs/meteo_ecowitt_*.jsonl` e `/status -> meteo_locale.campi_ricevuti`.
+- Che l'app accetti il percorso cosi' scritto e che l'invio passi il firewall del Minix (la porta 8080 e' gia'
+  raggiungibile dalla rete: verificato dal Lenovo).
+- Il valore del PASSKEY: si legge da `/status` e, se si vuole il filtro, si copia nel config.
+
+### Prossimo (passo 3, da autorizzare)
+Punto di rugiada e di brina dalla stazione; margine = temperatura del telescopio (EAF, §133) meno la soglia.
