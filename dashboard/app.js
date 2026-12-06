@@ -1014,6 +1014,10 @@ const SAFETY_UI = {
     tip: "SOSPESA — AGENTE PERSO\nL'Agente è irraggiungibile durante una sessione attiva: perdere l'osservazione è di per sé una condizione di rischio. A guida volutamente ferma non scatta." },
   GUIDE_UNOBSERVABLE: { glyph: 'scudoAlert', tone: 'tone-red', title: 'Sospesa', cause: 'CANALE GUIDA MUTO',
     tip: "SOSPESA — CANALE GUIDA MUTO\nIl canale di guida non fornisce più informazioni affidabili (nessun frame mentre la guida era attesa). Controlla camera di guida, cavo e USB." },
+  // §132 — la catena della guida e' rotta: NINA non e' collegato a PHD2, PHD2 e' caduto
+  // o ha perso camera/montatura. La sequenza non puo' usare la guida.
+  GUIDE_UNAVAILABLE: { glyph: 'scudoAlert', tone: 'tone-red', title: 'Sospesa', cause: 'GUIDA NON DISPONIBILE',
+    tip: "SOSPESA — GUIDA NON DISPONIBILE\nLa guida era in uso ma la sequenza non può più usarla: NINA ha perso il collegamento con PHD2 (PHD2 chiuso o crashato), oppure PHD2 ha perso la camera di guida o la montatura (USB). Il Recovery probe prova a ricollegare la guida in NINA (al massimo una volta ogni 10 minuti); se non basta, ricollega a mano la guida in NINA e controlla cavo e USB." },
   // §126 — le nubi le dichiara la guida (§128: l'unico giudice del cielo).
   CLOUD: { glyph: 'scudoAlert', tone: 'tone-red', title: 'Sospesa', cause: 'NUBI O CAMERA GUIDA',
     tip: "SOSPESA — NUBI (O CAMERA DI GUIDA)\nIl segnale della stella di guida è sceso sotto metà del sereno ed è rimasto lì (circa 3 minuti e mezzo con i valori di fabbrica). Di solito sono nubi; se la camera di ripresa vede il campo pieno di stelle, controlla la camera di guida. Si riparte da soli quando la stella torna sopra l'80% del sereno per un minuto (cinque se intanto è cambiata la stella o la posa di guida), tracciata stabilmente.\nQuesto stato compare anche dopo una stella persa, un Agente perso o un canale di guida muto: tornata la guida, si aspetta che confermi il sereno." },
@@ -1665,6 +1669,7 @@ function updateSafetyState(safety, guideHealth) {
     if (key === 'STAR_LOST') { tip += "\n\nRitrovata la stella, " + ritorno; }
     else if (key === 'AGENT_LOST') { tip += "\n\nQuando l'Agente torna raggiungibile, " + ritorno; }
     else if (key === 'GUIDE_UNOBSERVABLE') { tip += "\n\nQuando i frame tornano, " + ritorno; }
+    else if (key === 'GUIDE_UNAVAILABLE') { tip += "\n\nRicollegata e ripartita la guida, " + ritorno; }
   }
   if (detail) { tip += "\n\n" + detail + "."; }
   // §128 — l'Agente in esecuzione non puo' giudicare il cielo: le nubi non contano.

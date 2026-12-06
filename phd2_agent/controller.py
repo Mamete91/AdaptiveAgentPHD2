@@ -1196,6 +1196,27 @@ class AdaptiveController:
         except Exception:
             pass
 
+    def catena_guida(self) -> dict:
+        """§132 — i due anelli della catena della guida che vede l'Agente.
+
+        `phd2_link`: l'Agente e' collegato a PHD2 (la connessione cade quando PHD2
+        crasha: 05/12/2026 20:13:06). `phd2_attrezzatura`: la risposta di PHD2 a
+        `get_connected` (vero solo con camera E montatura collegate,
+        event_server.cpp:800-804). Staccando la USB della camera, dopo la
+        riconnessione fallita PHD2 ferma la guida e lo annuncia come uno stop
+        qualunque: e' solo questa domanda a distinguere il guasto dallo stop voluto.
+
+        A collegamento caduto l'attrezzatura e' IGNOTA (None), non l'ultimo valore:
+        `_aggiorna_fase_phd2` tiene l'ultimo noto per la fase della dashboard, ma
+        per la sicurezza un "si'" di prima del crash sarebbe una bugia.
+        """
+        link = getattr(self.client, "connected", None)
+        link = link if isinstance(link, bool) else None
+        attrezzatura = self._phd2_connesso if link else None
+        if not isinstance(attrezzatura, bool):
+            attrezzatura = None
+        return {"phd2_link": link, "phd2_attrezzatura": attrezzatura}
+
     @property
     def fase(self) -> str:
         """§122 — in quale punto della serata siamo, dal punto di vista di PHD2.
@@ -3646,6 +3667,9 @@ class AdaptiveController:
             "fase": self.fase,
             "phd2_connesso": self._phd2_connesso,
             "phd2_calibrato": self._phd2_calibrato,
+            # §132 — la catena della guida per il Safety Monitor: l'Agente parla con
+            # PHD2? PHD2 ha camera e montatura collegate? Vedi `catena_guida`.
+            **self.catena_guida(),
             "guiding_state": self.guiding_state.name,
             "dry_run": self.dry_run,
             # §63 — ciclo del motore per la dashboard: distingue "in raccolta dati"

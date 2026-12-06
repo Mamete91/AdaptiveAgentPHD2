@@ -143,9 +143,9 @@
                 <div class="g-ev g-ev-unsafe"><svg class="g-ico" aria-hidden="true"><use href="#i-nube"/></svg><div><b>Passa una nube</b>Il segnale della stella di guida scende sotto metà del sereno: dopo circa <b>3 minuti e mezzo</b> il monitor dice UNSAFE e N.I.N.A. sospende la sequenza.</div></div>
                 <div class="g-ev g-ev-safe"><svg class="g-ico" aria-hidden="true"><use href="#i-sole"/></svg><div><b>Torna il sereno</b>Il segnale resta sopra l'80% per un minuto, con la stella tracciata stabilmente: dopo circa <b>2 minuti</b> il monitor dice SAFE e la sequenza riparte da sola. Se nel frattempo è cambiata la stella di guida o la posa, il sereno deve durare <b>5 minuti</b>.</div></div>
               </div>
-              <p class="g-tenue">Dichiara UNSAFE anche per stella persa a lungo, canale di guida muto mentre la guida era attesa, Agente irraggiungibile durante la sessione. Durante calibrazione, Assistente di guida e autofocus il giudizio sul cielo resta sospeso.</p>
+              <p class="g-tenue">Dichiara UNSAFE anche per stella persa a lungo, canale di guida muto mentre la guida era attesa, Agente irraggiungibile durante la sessione, e guida non più utilizzabile dalla sequenza (N.I.N.A. scollegato da PHD2, PHD2 chiuso, camera di guida o montatura scollegate in PHD2). Durante calibrazione, Assistente di guida e autofocus il giudizio sul cielo resta sospeso.</p>
               <ul class="g-punti">
-                <li><b>Recovery probe</b> — durante l'attesa tiene viva la guida, senza scattare pose: la fa ripartire se si ferma o se la stella resta persa, e la rimette in moto ogni «Riavvio guida dopo» minuti di unsafe (di fabbrica 12). Finisce da sola quando il monitor torna SAFE.</li>
+                <li><b>Recovery probe</b> — durante l'attesa tiene viva la guida, senza scattare pose: la fa ripartire se si ferma o se la stella resta persa, e la rimette in moto ogni «Riavvio guida dopo» minuti di unsafe (di fabbrica 12). Se la guida è scollegata la ricollega in N.I.N.A., che riavvia PHD2 e gli fa ricollegare camera e montatura (al massimo una volta ogni 10 minuti). Finisce da sola quando il monitor torna SAFE.</li>
                 <li><b>Recenter if needed</b> — al ritorno del sereno controlla con un plate solve che l'oggetto sia ancora al centro, ma solo se durante l'unsafe c'è stato un meridian flip o la guida è rimasta persa o ferma almeno 12 minuti (di fabbrica). Ricentra solo se lo scarto supera la tolleranza di centraggio di N.I.N.A.</li>
                 <li><b>Meridian flip sotto le nubi</b> — il plugin lascia eseguire il flip all'ora giusta anche se è unsafe: senza questa protezione N.I.N.A. fermerebbe l'inseguimento e la notte finirebbe lì. L'inquadratura dopo il flip la controlla Recenter if needed.</li>
               </ul>
@@ -163,6 +163,8 @@
                 <dd>In PHD2 il server dev'essere attivo (Strumenti → Abilita server) e la guida avviata. Per provare il collegamento c'è <b>Diagnostica_Connessione.exe</b> nella cartella dell'Agente.</dd>
                 <dt>«!» rosso sulle istruzioni della sequenza</dt>
                 <dd>Manca attrezzatura connessa: vedi il <a href="#g-it-2" data-vai="g-it-2">capitolo 02</a>.</dd>
+                <dt>Sospesa per «Guida non disponibile»</dt>
+                <dd>N.I.N.A. non può più usare PHD2: PHD2 si è chiuso, è stato scollegato da N.I.N.A., oppure ha perso la camera di guida o la montatura (cavo, USB). Il Recovery probe prova a ricollegare la guida da solo; se non riparte, ricollegala in N.I.N.A. (Attrezzatura → Guida) e controlla cavo e USB.</dd>
                 <dt>Dashboard da un altro PC o tablet</dt>
                 <dd>Apri <code>http://IP-del-PC:8080</code>. Se non si apre, esegui una volta <b>Sblocca_Firewall_8080.bat</b> con clic destro → Esegui come amministratore.</dd>
                 <dt>Cosa sta facendo l'Agente</dt>
@@ -255,9 +257,9 @@
                 <div class="g-ev g-ev-unsafe"><svg class="g-ico" aria-hidden="true"><use href="#i-nube"/></svg><div><b>A cloud passes</b>The guide-star signal drops below half of its clear-sky level: after about <b>3.5 minutes</b> the monitor reports UNSAFE and N.I.N.A. pauses the sequence.</div></div>
                 <div class="g-ev g-ev-safe"><svg class="g-ico" aria-hidden="true"><use href="#i-sole"/></svg><div><b>The sky clears</b>The signal stays above 80% for a minute, with the star tracked steadily: after about <b>2 minutes</b> the monitor reports SAFE and the sequence resumes by itself. If the guide star or the guide exposure changed meanwhile, the clear sky must last <b>5 minutes</b>.</div></div>
               </div>
-              <p class="g-tenue">It also reports UNSAFE for a star lost for a long time, a guide channel gone silent while guiding was expected, and the Agent unreachable during a session. During calibration, the Guiding Assistant and autofocus the sky verdict is suspended.</p>
+              <p class="g-tenue">It also reports UNSAFE for a star lost for a long time, a guide channel gone silent while guiding was expected, the Agent unreachable during a session, and guiding no longer usable by the sequence (N.I.N.A. disconnected from PHD2, PHD2 closed, guide camera or mount disconnected in PHD2). During calibration, the Guiding Assistant and autofocus the sky verdict is suspended.</p>
               <ul class="g-punti">
-                <li><b>Recovery probe</b> — while waiting it keeps guiding alive, taking no exposures: it restarts guiding if it stops or if the star stays lost, and gets it going again every «Restart guiding after» minutes of unsafe (12 by default). It ends by itself when the monitor returns SAFE.</li>
+                <li><b>Recovery probe</b> — while waiting it keeps guiding alive, taking no exposures: it restarts guiding if it stops or if the star stays lost, and gets it going again every «Restart guiding after» minutes of unsafe (12 by default). If the guider is disconnected it reconnects it in N.I.N.A., which restarts PHD2 and has it reconnect camera and mount (at most once every 10 minutes). It ends by itself when the monitor returns SAFE.</li>
                 <li><b>Recenter if needed</b> — when the sky is clear again it checks with a plate solve that the target is still centered, but only if a meridian flip ran during unsafe or guiding was lost or stopped for at least 12 minutes (default). It recenters only if the offset exceeds the N.I.N.A. centering tolerance.</li>
                 <li><b>Meridian flip under clouds</b> — the plugin lets the flip run on time even while unsafe: without this protection N.I.N.A. would stop tracking and the night would end there. Recenter if needed then checks the framing after the flip.</li>
               </ul>
@@ -275,6 +277,8 @@
                 <dd>PHD2 must have its server on (Tools → Enable Server) and guiding running. To test the connection, run <b>Diagnostica_Connessione.exe</b> in the Agent folder.</dd>
                 <dt>Red «!» on the sequence instructions</dt>
                 <dd>Some equipment is not connected: see <a href="#g-en-2" data-vai="g-en-2">chapter 02</a>.</dd>
+                <dt>Suspended for «Guiding unavailable»</dt>
+                <dd>N.I.N.A. can no longer use PHD2: PHD2 closed, was disconnected from N.I.N.A., or lost its guide camera or mount (cable, USB). The Recovery probe tries to reconnect the guider by itself; if guiding does not resume, reconnect it in N.I.N.A. (Equipment → Guider) and check cable and USB.</dd>
                 <dt>Dashboard from another PC or tablet</dt>
                 <dd>Open <code>http://PC-IP-address:8080</code>. If it does not load, run <b>Sblocca_Firewall_8080.bat</b> once with right click → Run as administrator.</dd>
                 <dt>What the Agent is doing</dt>

@@ -6599,3 +6599,58 @@ blocco in index.html).
 - `EventiSicuri.ChiamaTutti`: StatusChanged e StatusUpdated chiamano ogni ascoltatore nel suo try/catch; chi lancia
   finisce nel log con il nome, gli altri ricevono l'evento lo stesso.
 - Test: 106 (+3, EventiSicuriTests: ascoltatore che lancia in mezzo, nessun ascoltatore, tutti bene).
+
+## §132 — Guida non disponibile: la catena NINA–PHD2–camera/montatura (Agente 3.4.1, plugin 1.17.0.0)
+
+### Domanda dell'operatore (06/12/2026)
+"Se stacco a mano la USB della camera di guida cosa succede?" e poi: PHD2 deve essere collegato DENTRO NINA perche'
+la sequenza possa usare la guida; un crash o un distacco volontario scollegano anche NINA. Va studiata la condizione.
+
+### Verificato sul codice (PHD2 nel repo, NINA 3.2 release/3.2.x, log del Minix del 05/12)
+- PHD2, camera persa: `cam_zwo` → `DisconnectWithAlert(..., RECONNECT)` (Alert di tipo WARNING, testo tradotto a
+  meta') → `DoTryReconnect` (max 3 tentativi/min). Se fallisce: `OnExposeComplete(err)` → StopCapturing, StopGuiding,
+  GuidingStopped + LoopingExposuresStopped. Lo stop e' ANNUNCIATO come uno stop qualunque: l'Agente metteva
+  "guida non attesa", il canale muto non scatta, la stella persa si azzera, il cielo si congela → monitor SAFE e NINA
+  scatta senza guida. Il solo modo affidabile di distinguere il guasto: `get_connected` (vero solo con camera E
+  montatura, event_server.cpp:800-804). Gli Alert non bastano: la notte del 05/12 in un minuto 4 warning "durata
+  massima AR" normali.
+- NINA, PHD2 che cade: `PHD2Guider.RunListener` finally → `Connected = false`, `PHD2ConnectionLost`; `GuiderVM` vede
+  Connected=false e si scollega (evento Disconnected). Nessuna riconnessione automatica (log 05/12: crash 20:13:06,
+  NINA di nuovo collegato alle 21:01, a mano). L'Agente invece si ricollega da solo a PHD2 riavviato: prima di §132,
+  ripartita la guida a mano in PHD2, il monitor tornava SAFE con NINA ancora scollegato (niente dither, niente stop
+  della guida al flip).
+- NINA `PHD2Guider.Connect`: avvia PHD2 se l'indirizzo e' locale e chiama SEMPRE `EnsurePHD2EquipmentConnected`
+  (get_connected, se falso set_connected true). `StartGuiding`/`Dither` controllano solo `Connected` (NINA-PHD2), non
+  l'attrezzatura. `Disconnect` di NINA chiude solo il socket: PHD2 continua a guidare da solo.
+- NINA `SequenceItem.Run`: un IValidatable che non passa Validate() viene segnato FAILED e NON eseguito. Il Recovery
+  probe metteva "guida non connessa" fra gli impedimenti: con PHD2 caduto la sonda non sarebbe nemmeno partita.
+
+### Decisioni dell'operatore (06/12): si' a tutte e tre
+1. Condizione GUIDE_UNAVAILABLE, conferma 60 s.
+2. PHD2 scollegato a mano da NINA durante la sequenza = UNSAFE (NINA non puo' guidare).
+3. Riparazione automatica nel Recovery probe.
+
+### Implementazione
+- Agente 3.4.1: `controller.catena_guida()` nello /status → `phd2_link` (client.connected) e `phd2_attrezzatura`
+  (ultimo get_connected, sondato ogni 5 s con /status; **None a collegamento caduto**: l'ultimo "si'" di prima del crash
+  sarebbe una bugia — la fase della dashboard tiene invece l'ultimo noto, §122). Dashboard: causa GUIDE_UNAVAILABLE
+  ("GUIDA NON DISPONIBILE") e guida (cap. 04 e FAQ) aggiornate. Test: test_catena_guida.py (7).
+- Plugin 1.17.0.0:
+  - `GuideChain`: rotta solo su un "no" esplicito di NINA (IGuiderMediator.GetInfo().Connected, letto dal monitor e
+    aggiunto allo snapshot), dell'Agente (phd2_link) o di PHD2 (phd2_attrezzatura). Ignoto = non rotta.
+  - Latch GUIDE_UNAVAILABLE nel SafetyDecisionEngine: armato quando la guida e' stata usata (guida attesa o stella
+    tracciata, dal Connect del monitor); accumulatore leaky fino a GuideUnavailableSeconds/intervallo (60 s → 4
+    controlli); uscita con catena intera E stella tracciata, poi cielo della guida saturato come gli altri latch.
+    E' la prima causa mostrata (a monte delle altre). Opzioni: interruttore + secondi (15-600, 60 di fabbrica).
+  - Recovery probe: prima della politica di ripartenza, `GuideRepairPolicy` — NINA scollegato → Connect; NINA
+    collegato ma attrezzatura persa → Disconnect + Connect (e' al collegamento che NINA chiede a PHD2 di ricollegare
+    camera e montatura); poi StartGuiding. Al massimo un tentativo ogni 10 minuti (il 05/12 il driver ZWO faceva
+    cadere PHD2 a ogni collegamento della camera); attesa del collegamento 2 minuti. Tolto "guida non connessa" da
+    Validate().
+  - Il plugin ora importa IGuiderMediator anche nel costruttore MEF del manifest (come gia' ITelescopeMediator).
+  - Test: 126 (+20, GuideChainTests).
+
+### Non verificato
+- Comportamento reale di NINA quando la sonda chiama Connect sulla guida durante un Trigger On Unsafe (provato solo che
+  compila sulle firme dell'SDK 3.2.0.9001: `Task<bool> Connect()`, `Task Disconnect()`). Da guardare nel log NINA la
+  prima volta: "RecoveryProbe: N.I.N.A. is not connected to PHD2 — connecting the guider".
