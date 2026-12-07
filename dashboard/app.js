@@ -1072,13 +1072,24 @@ function updateMeteo(m) {
   // --- condensa
   const c = m.condensa;
   el('mt-dew').hidden = !c;
-  el('mt-soglia-box').hidden = !c;
+  el('mt-brina-box').hidden = !c;
+  el('mt-rugiada-box').hidden = !c;
   let tip = '';
   if (c) {
     const brina = c.tipo === 'brina';
     const lv = c.livello in MT_LV ? c.livello : 'vecchio';
-    el('mt-soglia-lbl').textContent = brina ? 'Brina a' : 'Rugiada a';
-    el('mt-soglia').textContent = `${nIt(c.soglia_c, 1)} °C`;
+    // §135-bis — umidita', brina e rugiada sempre in vista. In colore quella che si
+    // formerebbe per prima (la soglia del margine), l'altra in grigio. Sopra zero
+    // (punto di rugiada >= 0) la brina non c'e': il vapore diventa prima rugiada.
+    el('mt-punti').className = 'mt-punti ' + MT_LV[lv];
+    el('mt-brina').textContent = brina ? `${nIt(c.brina_c, 1)} °C` : '—';
+    el('mt-rugiada').textContent = `${nIt(c.rugiada_c, 1)} °C`;
+    ['mt-brina-lbl', 'mt-brina'].forEach(id => el(id).classList.toggle('on', brina));
+    ['mt-rugiada-lbl', 'mt-rugiada'].forEach(id => el(id).classList.toggle('on', !brina));
+    el('mt-brina-box').title = brina
+      ? 'Punto di brina: la temperatura alla quale il vapore si deposita come ghiaccio. ' +
+        "Sotto zero viene sempre un po' prima del punto di rugiada."
+      : "Sopra zero il vapore diventa rugiada prima di poter diventare ghiaccio: la brina non c'è.";
     el('mt-dew').className = 'mt-dew ' + MT_LV[lv];
     el('mt-dew-u').setAttribute('href', brina ? '#i-brina' : '#i-goccia');
     el('mt-dew-lbl').textContent = brina ? 'Margine dalla brina' : 'Margine dalla rugiada';

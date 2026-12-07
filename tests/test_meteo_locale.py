@@ -454,9 +454,9 @@ class TestStoreCondensa(unittest.TestCase):
         self._invii(s, 1)
         c = s.status_block()["condensa"]
         self.assertEqual(c["tipo"], "brina")
-        self.assertEqual(c["livello"], "giallo")
+        self.assertEqual(c["livello"], "verde")   # 3,55 sopra la soglia verde (3 °C)
         self.assertAlmostEqual(c["margine_c"], 3.55, delta=0.05)
-        self.assertEqual((c["soglia_verde_c"], c["soglia_gialla_c"]), (5.0, 3.0))
+        self.assertEqual((c["soglia_verde_c"], c["soglia_gialla_c"]), (3.0, 2.0))
         self.assertIsNone(c["tendenza_c_h"], "un invio non fa una tendenza")
 
     def test_mai_un_livello_su_un_dato_fermo(self):
@@ -611,11 +611,19 @@ class TestConfigSoglie(unittest.TestCase):
         self.assertEqual((c.soglia_verde_c, c.soglia_gialla_c), (6.5, 2.5))
 
     def test_soglie_incoerenti_tornano_di_fabbrica(self):
-        for verde, gialla in ((3.0, 5.0), (4.0, 4.0), (5.0, -1.0)):
+        for verde, gialla in ((2.0, 3.0), (4.0, 4.0), (5.0, -1.0)):
             with self.assertLogs("phd2_agent.config", level="WARNING"):
                 c = self._carica(f"[meteo_locale]\nsoglia_verde_c = {verde}\n"
                                  f"soglia_gialla_c = {gialla}\n")
-            self.assertEqual((c.soglia_verde_c, c.soglia_gialla_c), (5.0, 3.0))
+            self.assertEqual((c.soglia_verde_c, c.soglia_gialla_c), (3.0, 2.0))
+
+    def test_soglie_uguali_ovunque(self):
+        # §135-bis — 3 e 2 °C: config spedito, valori di fabbrica del config e dello store
+        spedito = load_config(pathlib.Path(__file__).resolve().parents[1] / "config.toml").meteo_locale
+        fabbrica = MeteoLocaleConfig()
+        store = MeteoLocaleStore()
+        for fonte in (spedito, fabbrica, store):
+            self.assertEqual((fonte.soglia_verde_c, fonte.soglia_gialla_c), (3.0, 2.0))
 
 
 @unittest.skipUnless(_HAS_TESTCLIENT, "fastapi TestClient non disponibile (manca httpx)")

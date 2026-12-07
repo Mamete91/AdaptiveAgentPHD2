@@ -606,7 +606,11 @@ passkey           = ""       # vuoto = accetta qualunque stazione. Per accettare
                              # propria, copiare qui /status -> meteo_locale.passkey_visto.
 salva_grezzi      = true     # prime notti: ogni invio cosi' com'e' in logs/meteo_ecowitt_*.jsonl
                              # (per vedere i campi veri di QUESTO firmware). false a regime.
-soglia_verde_c    = 5.0      # margine da qui in su: verde, «la fascia non serve»
-soglia_gialla_c   = 3.0      # da qui al verde: giallo, «fascia al minimo o paraluce»;
-                             # sotto: rosso, «accendi la fascia». Soglie PROVVISORIE: le
-                             # superfici esposte al cielo sono piu' fredde dell'aria.
+soglia_verde_c    = 3.0      # margine da qui in su: verde, «la fascia non serve»
+soglia_gialla_c   = 2.0      # da qui al verde: giallo, «fascia al minimo o paraluce»;
+                             # sotto: rosso, «accendi la fascia». Soglie PROVVISORIE, da
+                             # tarare sulle notti (§135-bis): 3 sta appena sotto il minimo
+                             # della notte 06-07/12 (3,2 °C, fascia spenta, immagini pulite);
+                             # 2 tiene ~1 °C per l'errore dell'umidita' e ~1 °C (stima) per
+                             # le superfici esposte al cielo, piu' fredde dell'aria. Vicino a
+                             # 0 °C: verde sotto ~78 % di umidita', rosso sopra ~85 %.

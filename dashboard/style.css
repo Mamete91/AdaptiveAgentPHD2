@@ -1593,7 +1593,9 @@ dl.g-faq dd { margin: 3px 0 0 13px; }
 .mt-fresh .status-dot { width: 6px; height: 6px; }
 .mt-fresh .status-dot.connected { animation-duration: 3s; }
 
-.mt-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+/* flex-wrap: con il gelo vero (aria sotto -10 °C, soglie sotto -12) la riga
+   umidita'/brina/rugiada va sotto la temperatura invece di accavallarsi */
+.mt-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 10px; }
 .mt-temp {
   font-size: 44px; font-weight: 700; line-height: .95; letter-spacing: -1.5px;
   font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap;
@@ -1602,9 +1604,18 @@ dl.g-faq dd { margin: 3px 0 0 13px; }
   font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-secondary);
   margin-left: 4px; vertical-align: top; position: relative; top: 5px;
 }
-.mt-hero-side { display: flex; gap: 18px; }
-.mt-hero-side .mini-stat { flex: none; align-items: flex-end; }
-.mt-hero-side .mini-val { font-size: 14px; }
+/* §135-bis — umidita', brina, rugiada in fila. Quella che si formerebbe per
+   prima prende il colore del livello (--lv), l'altra resta grigia. */
+.mt-punti { display: flex; gap: 14px; margin-left: auto; }
+.mt-punti .mini-stat { flex: none; align-items: flex-end; }
+.mt-pt-lbl { display: inline-flex; align-items: center; gap: 4px; }
+.mt-pt-ico {
+  width: 11px; height: 11px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.mt-punti .mini-val { font-size: 14px; white-space: nowrap; color: var(--text-muted); }
+.mt-punti .mini-val.rh { color: var(--text-primary); }
+.mt-punti .on, .mt-punti .mini-val.on { color: var(--lv); }
 
 /* livelli: un colore, un significato — gli stessi della striscia */
 .lv-green  { --lv: var(--green);  --lv-bg: rgba(0, 214, 143, .06);   --lv-bd: rgba(0, 214, 143, .26); }

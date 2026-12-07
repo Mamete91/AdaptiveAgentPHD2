@@ -530,8 +530,8 @@ class MeteoLocaleConfig:
     salva_grezzi: bool = True          # prime notti: invii cosi' come arrivano, in logs/
     # §135 — livelli della condensa sul margine (aria meno punto di brina/rugiada, °C).
     # PROVVISORI: da tarare sulle notti vere. Solo informazione per la dashboard.
-    soglia_verde_c: float = 5.0        # da qui in su: asciutto, la fascia non serve
-    soglia_gialla_c: float = 3.0       # da qui a soglia_verde_c: attenzione; sotto: rischio
+    soglia_verde_c: float = 3.0        # da qui in su: asciutto, la fascia non serve
+    soglia_gialla_c: float = 2.0       # da qui a soglia_verde_c: attenzione; sotto: rischio
 
 
 @dataclass
@@ -1037,15 +1037,15 @@ def load_config(path: str | Path = "config.toml") -> AgentConfig:
             staleness_seconds=float(ml.get("staleness_seconds", 180.0)),
             passkey=str(ml.get("passkey", "") or ""),
             salva_grezzi=bool(ml.get("salva_grezzi", True)),
-            soglia_verde_c=float(ml.get("soglia_verde_c", 5.0)),
-            soglia_gialla_c=float(ml.get("soglia_gialla_c", 3.0)),
+            soglia_verde_c=float(ml.get("soglia_verde_c", 3.0)),
+            soglia_gialla_c=float(ml.get("soglia_gialla_c", 2.0)),
         )
         # §135 — soglie incoerenti (giallo non sotto il verde, o negative): si torna ai
         # valori di fabbrica invece di mostrare livelli senza senso o fermare l'Agente.
         m = cfg.meteo_locale
         if not (0.0 <= m.soglia_gialla_c < m.soglia_verde_c):
             logger.warning("[meteo_locale] soglie della condensa incoerenti (verde %.1f, "
-                           "gialla %.1f): uso 5.0 e 3.0", m.soglia_verde_c, m.soglia_gialla_c)
-            m.soglia_verde_c, m.soglia_gialla_c = 5.0, 3.0
+                           "gialla %.1f): uso 3.0 e 2.0", m.soglia_verde_c, m.soglia_gialla_c)
+            m.soglia_verde_c, m.soglia_gialla_c = 3.0, 2.0
 
     return cfg

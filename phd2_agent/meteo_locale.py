@@ -380,8 +380,8 @@ class MeteoLocaleStore:
         salva_grezzi: bool = True,
         cartella_grezzi: str | Path = "logs",
         now_fn: Callable[[], float] = time.monotonic,
-        soglia_verde_c: float = 5.0,
-        soglia_gialla_c: float = 3.0,
+        soglia_verde_c: float = 3.0,
+        soglia_gialla_c: float = 2.0,
     ) -> None:
         self.enabled = bool(enabled)
         self.staleness_seconds = float(staleness_seconds)

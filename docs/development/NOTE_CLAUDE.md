@@ -6840,3 +6840,112 @@ accanto alla guida.
   NINA.
 - La stazione invia a un indirizzo fisso (192.168.1.105): se il router cambia l'indirizzo del Minix i dati vanno
   nel vuoto. Rimedio lato operatore: prenotazione DHCP nel router.
+
+## §135-bis — Umidita', brina e rugiada sempre in vista; soglie 3 e 2 °C — agente v3.6.1 (2026-12-07)
+
+### Verificato in campo (3.6.0, 07/12 pomeriggio)
+- Scheda viva sul Minix (schermata dell'operatore e `/status`): aria 1,39 °C, umidita' 73 %, brina -2,58,
+  rugiada -2,92, margine 3,97 °C, giallo. Calcoli e livello coincidono con le formule del §135.
+
+### 1. Umidita', brina e rugiada in fila
+- Perche': accanto alla temperatura la 3.6.0 mostrava solo l'umidita' e la soglia che conta («Brina a -2,6 °C»).
+  L'operatore ha chiesto perche' la scheda parlasse solo di brina e non di rugiada. La regola era gia' giusta (brina
+  se il punto di rugiada e' sotto zero), ma senza il numero dell'altra soglia la scelta sembrava arbitraria.
+- Decisione dell'operatore: umidita', punto di brina e punto di rugiada **sempre visibili, in fila** accanto alla
+  temperatura, in quest'ordine («sposta Umidita' piu' a sinistra, brina e poi rugiada»). Una prima bozza in
+  colonna e' stata scartata per la riga.
+  - Quella che si forma per prima prende il colore del livello: e' la piu' calda delle due, la stessa su cui si
+    calcola il margine. L'altra resta grigia.
+  - Sopra zero la brina non c'e': al posto del numero compare «—», e il passaggio del mouse spiega perche'.
+- `index.html`: la colonna `mt-hero-side` diventa la riga `mt-punti`, con tre `mini-stat`: Umidita', Brina con
+  l'icona `i-brina`, Rugiada con l'icona `i-goccia`. Un paragrafo in piu' nel tooltip della scheda e nel capitolo
+  06 della guida IT/EN.
+- `style.css`: `.mt-hero` va a capo (`flex-wrap`); `.mt-punti` sta a destra (`margin-left: auto`). Valori in
+  grigio, l'umidita' nel colore del testo, la soglia attiva (`.on`) nel colore del livello (`var(--lv)`).
+- `app.js`, in `updateMeteo()`:
+  - con la lettura vecchia la classe del livello e' `lv-stale`, e tutta la riga diventa grigia;
+  - le due caselle si nascondono se manca la condensa;
+  - il titolo della casella Brina cambia sopra zero.
+- `/status` non cambia: `condensa` dava gia' `rugiada_c` e `brina_c`. Il CSV continua a scrivere `meteo_brina_c`
+  anche sopra zero. Non e' un errore: e' il valore della formula del ghiaccio, piu' basso del punto di rugiada, e
+  la soglia resta la rugiada. La dashboard lo nasconde solo per non far pensare a una brina che non si forma.
+
+### 2. Soglie della condensa da 5/3 a 3/2 °C
+- Perche': stasera (07/12) la scheda diceva «Attenzione: fascia al minimo o paraluce» con 3,8 °C di
+  margine dalla brina e 74 % di umidita'. L'operatore: il consiglio va bene, ma arriva con troppo anticipo; deve
+  comparire avvicinandosi davvero alla brina o alla rugiada, «non con 4 gradi di anticipo, ma nemmeno con un solo
+  grado».
+- Il margine dipende quasi solo dall'umidita'. Con l'aria vicino a 0 °C (calcolato con `soglia_condensa`):
+
+  | Margine | Umidita' |
+  |---|---|
+  | 5 °C | ~67 % |
+  | 4 °C | ~72 % |
+  | 3 °C | ~78 % |
+  | 2 °C | ~85 % |
+  | 1 °C | ~92 % |
+
+  Con 5/3 il giallo partiva da ~67 %: e' stato giallo tutta la notte 06-07/12 (69-74 %) e di nuovo stasera.
+  Un avviso quasi sempre acceso non avvisa.
+- Perche' 5/3 era cosi' alto: copriva due incertezze senza misurarle.
+  - Il vetro e' piu' freddo dell'aria, perche' guarda il cielo sereno, e la stazione misura l'aria.
+  - Il sensore sbaglia di qualche punto di umidita'. Questi sensori dichiarano di solito ±5 %, cioe' ~0,8 °C di
+    margine: con i dati di stasera, 1,2 °C e 74 % danno 3,8, con 79 % 3,0, con 69 % 4,6.
+- Unico dato vero: notte 06-07/12, minimo 3,2 °C alle 06:15, fascia spenta, immagini pulite. Con 5/3 a 3,2 °C la
+  scheda avrebbe detto «fascia al minimo».
+- **Decisione dell'operatore (07/12, sera): verde da 3 °C, giallo fra 2 e 3, rosso sotto 2. Frasi dei consigli
+  invariate.**
+  - 3 sta appena sotto il 3,2 °C che sappiamo essere stato sicuro.
+  - 2 tiene ~1 °C per l'errore dell'umidita' e ~1 °C per il vetro piu' freddo dell'aria. Questa seconda parte e'
+    una **stima**.
+  - Fra giallo e rosso c'e' 1 °C: a ~0,4 °C/h (la notte, §135) sono piu' di 2 ore; nel calo della sera
+    (-1,7 °C/h il 07/12) ~35 minuti, ancora tempo per scaldare la fascia.
+- Codice. La logica non cambia, cambiano solo i valori:
+  - `config.toml`: 3.0 e 2.0, con i motivi nel commento;
+  - `config.py`: valori di fabbrica e ripiego sulle soglie incoerenti, 3.0/2.0;
+  - `MeteoLocaleStore`: valori di fabbrica 3.0/2.0;
+  - guida IT/EN: 3 e 2, con l'equivalenza in umidita' vicino a 0 °C (~78 % e ~85 %).
+  La barra della scheda segue gia' le soglie dell'Agente: il fondo scala resta 8 °C, e le etichette 2 e 3 nella
+  scheda larga 373 px sono a 32 px l'una dall'altra.
+- Test:
+  - `test_lettura_della_notte`: la lettura vera delle 04:00 (3,55 °C) ora e' **verde**;
+  - le soglie incoerenti tornano a 3/2;
+  - nuovo `test_soglie_uguali_ovunque`: config spedito, `MeteoLocaleConfig()` e `MeteoLocaleStore()` hanno
+    tutti 3/2.
+  Suite **815**.
+- `__about__.py` 3.6.1.
+
+### Verificato prima del rilascio
+- Dashboard vera servita dal `server.app` vero, con lo store alimentato dagli invii della notte. Nessun errore in
+  console.
+- Con le soglie 5/3:
+
+  | Caso | Cosa si vede |
+  |---|---|
+  | notte (-0,3 °C) | brina -3,9 in giallo, rugiada -4,4 in grigio |
+  | rosso | brina -1,8 in rosso |
+  | verde (15 °C) | brina «—», rugiada 3,1 in verde |
+  | gelo (-13 °C) | la riga va a capo sotto la temperatura, voluto |
+  | dati vecchi | tutta la riga in grigio |
+  | nessuna stazione | scheda nascosta |
+
+- Con le soglie 3/2:
+
+  | Caso | Cosa si vede |
+  |---|---|
+  | notte, 3,6 °C | verde, «Asciutto: la fascia non serve» |
+  | rosso, 1,5 °C | rosso, «Rischio brina: accendi la fascia» |
+
+### Da verificare sulle notti
+- Le soglie 3/2 restano provvisorie. Il CSV scrive `meteo_margine_c` accanto a ogni posa: nelle notti in cui il
+  margine scende sotto 3 °C con la fascia spenta, si guardano le immagini e la guida di quelle ore.
+  - Se le stelle si gonfiano prima del rosso, si alzano.
+  - Se resta tutto pulito anche sotto 2 °C, si possono abbassare.
+  Si cambiano in `config.toml` senza una nuova versione, ma l'installazione di un pacchetto sovrascrive
+  `config.toml`.
+- Idea per dopo, non fatta: usare anche la velocita' del calo, per esempio giallo gia' a 3,5 °C se il margine
+  scende piu' di 1 °C/h.
+
+### Limiti noti
+- Sotto circa -10 °C (numeri a tre cifre col segno) la riga non sta accanto alla temperatura e scende sotto. E'
+  voluto: si e' preferito andare a capo piuttosto che rimpicciolire i numeri.
