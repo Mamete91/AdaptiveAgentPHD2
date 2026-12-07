@@ -1562,3 +1562,155 @@ dl.g-faq dd { margin: 3px 0 0 13px; }
   .g-esempio { grid-template-columns: 1fr; }
   .guide-btn { padding: 6px 10px; }
 }
+
+
+/* ===================================================================== */
+/*  §135 — STAZIONE METEO (scheda + casella «Condensa» della striscia)    */
+/*  Stessa cornice delle condition-card. Il colore e' riservato al solo   */
+/*  livello della condensa (regola 1 del linguaggio visivo): vento,       */
+/*  pressione e pioggia restano neutri, nessuna soglia inventata.         */
+/*  Tutto compare solo se una stazione invia: senza, la striscia resta    */
+/*  di cinque caselle e la riga delle schede com'era.                     */
+/* ===================================================================== */
+.l1-strip.con-meteo { grid-template-columns: 1.5fr repeat(5, 1fr); }
+.l1-slot[hidden] { display: none; }
+@media (max-width: 900px) {
+  .l1-strip.con-meteo { grid-template-columns: 1fr 1fr; }
+}
+
+/* Con quattro schede nella riga la Taratura ha meno spazio: le sue sette
+   voci vanno a capo invece di accavallarsi. Con tre schede non cambia nulla. */
+#ga-baseline-card .mini-stats { flex-wrap: wrap; row-gap: 10px; }
+#ga-baseline-card .mini-stat { min-width: 56px; }
+
+.meteo-card { gap: 12px; }
+.meteo-card [hidden] { display: none !important; }
+.mt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mt-fresh {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font: 500 10.5px/1 var(--font-mono); color: var(--text-muted);
+}
+.mt-fresh .status-dot { width: 6px; height: 6px; }
+.mt-fresh .status-dot.connected { animation-duration: 3s; }
+
+.mt-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.mt-temp {
+  font-size: 44px; font-weight: 700; line-height: .95; letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap;
+}
+.mt-temp small {
+  font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-secondary);
+  margin-left: 4px; vertical-align: top; position: relative; top: 5px;
+}
+.mt-hero-side { display: flex; gap: 18px; }
+.mt-hero-side .mini-stat { flex: none; align-items: flex-end; }
+.mt-hero-side .mini-val { font-size: 14px; }
+
+/* livelli: un colore, un significato — gli stessi della striscia */
+.lv-green  { --lv: var(--green);  --lv-bg: rgba(0, 214, 143, .06);   --lv-bd: rgba(0, 214, 143, .26); }
+.lv-yellow { --lv: var(--yellow); --lv-bg: rgba(255, 214, 107, .06); --lv-bd: rgba(255, 214, 107, .30); }
+.lv-red    { --lv: var(--red);    --lv-bg: rgba(255, 85, 85, .08);   --lv-bd: rgba(255, 85, 85, .42); }
+.lv-stale  { --lv: var(--text-muted); --lv-bg: rgba(255, 255, 255, .02); --lv-bd: var(--border); }
+
+.mt-dew {
+  padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--lv-bg); border: 1px solid var(--lv-bd);
+}
+.mt-dew-top {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto;
+  column-gap: 9px; row-gap: 3px; align-items: center;
+}
+.mt-dew-top > span { min-width: 0; }
+.mt-dew-ico {
+  grid-row: 1 / 3; width: 24px; height: 24px; flex: none;
+  fill: none; stroke: var(--lv); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+.mt-dew-lbl {
+  font-size: 10px; letter-spacing: .8px; text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.mt-dew-trend { grid-column: 2; font: 500 10.5px var(--font-mono); color: var(--text-muted); white-space: nowrap; }
+.mt-dew-val {
+  grid-row: 1 / 3; grid-column: 3;
+  font: 700 26px/1 var(--font-ui); color: var(--lv); letter-spacing: -.5px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.mt-bar { position: relative; display: flex; gap: 3px; height: 6px; margin: 13px 0 6px; }
+.mt-bar i { display: block; height: 100%; border-radius: 3px; opacity: .25; }
+.mt-bar i.on { opacity: .9; }
+.mt-bar .z-red    { background: var(--red); }
+.mt-bar .z-yellow { background: var(--yellow); }
+.mt-bar .z-green  { background: var(--green); }
+.lv-stale .mt-bar i { background: var(--text-muted); opacity: .25; }
+.mt-mark {
+  position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: var(--bg-card);
+  border: 3px solid var(--lv); box-shadow: 0 0 0 2px var(--bg-card), 0 0 12px var(--lv);
+}
+.lv-stale .mt-mark { box-shadow: 0 0 0 2px var(--bg-card); }
+.mt-scale { position: relative; height: 10px; font: 9.5px/1 var(--font-mono); color: var(--text-muted); }
+.mt-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.mt-scale span:first-child { left: 0; transform: none; }
+.mt-scale span:last-child { transform: translateX(-100%); }
+.mt-msg { margin-top: 10px; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--lv); }
+
+/* rosso: battito lento, e solo sul rosso; mai per chi chiede meno movimento */
+.mt-dew.lv-red { animation: mt-pulse 3.2s ease-in-out infinite; }
+@keyframes mt-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 85, 85, 0); }
+  50%      { box-shadow: 0 0 22px 1px rgba(255, 85, 85, .30); }
+}
+.l1-slot.mt-pulse .l1-ico { animation: mt-pulse-ico 3.2s ease-in-out infinite; }
+@keyframes mt-pulse-ico { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .mt-dew.lv-red, .l1-slot.mt-pulse .l1-ico { animation: none; }
+}
+
+.mt-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+.mt-grid.mt-one { grid-template-columns: 1fr; }
+.mt-cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mt-cell + .mt-cell { border-left: 1px solid var(--border); padding-left: 14px; }
+.mt-grid.mt-one .mt-cell { border-left: none; padding-left: 0; }
+.mt-wind { display: flex; align-items: center; gap: 9px; }
+.mt-compass { width: 70px; height: 70px; flex: none; overflow: visible; }
+.mt-compass .c-ring { fill: rgba(255, 255, 255, .025); stroke: var(--border-hover); stroke-width: 1.2; }
+.mt-compass .c-tick { stroke: var(--text-muted); stroke-width: 1.2; stroke-linecap: round; }
+.mt-compass .c-lbl {
+  font: 600 7.5px var(--font-ui); fill: var(--text-muted);
+  text-anchor: middle; dominant-baseline: central;
+  /* alone scuro: la lettera resta leggibile anche quando la freccia ci passa sotto */
+  paint-order: stroke; stroke: var(--bg-card); stroke-width: 2.6px; stroke-linejoin: round;
+}
+.mt-compass .c-lbl.n { fill: var(--text-secondary); }
+.mt-compass .c-axis { stroke: rgba(232, 240, 255, .35); stroke-width: 1.4; stroke-linecap: round; }
+.mt-compass .c-mark { fill: var(--text-primary); }
+.mt-compass .c-hub  { fill: var(--text-secondary); }
+.mt-num {
+  font: 600 20px/1.05 var(--font-mono); color: var(--text-primary); white-space: nowrap;
+  font-variant-numeric: tabular-nums; letter-spacing: -.5px;
+}
+.mt-num small { font: 500 11px var(--font-ui); color: var(--text-secondary); letter-spacing: 0; margin-left: 2px; }
+.mt-sub { font: 400 11px/1.5 var(--font-mono); color: var(--text-secondary); white-space: nowrap; }
+.mt-sub b { font-weight: 500; color: var(--text-primary); }
+/* altezza fissa: la curva si allunga con la scheda ma non diventa alta; i tratti
+   non si deformano (non-scaling-stroke) e il punto finale resta tondo */
+.mt-spark { display: block; width: 100%; height: 30px; margin-top: 2px; overflow: visible; }
+.mt-spark .s-line {
+  fill: none; stroke: var(--blue); stroke-width: 1.5; vector-effect: non-scaling-stroke;
+  stroke-linejoin: round; stroke-linecap: round;
+}
+.mt-spark .s-dot {
+  fill: none; stroke: var(--blue); stroke-width: 5px; stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mt-rain {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding-top: 10px; border-top: 1px solid var(--border);
+}
+.mt-rain.wet .mt-sub, .mt-rain.wet .mt-sub b { color: var(--orange); }
+.mt-batt { font: 500 11px var(--font-mono); color: var(--orange); }
+
+/* dati vecchi: niente colori, niente verde su un dato fermo */
+.meteo-card.mt-stale .mt-hero,
+.meteo-card.mt-stale .mt-grid,
+.meteo-card.mt-stale .mt-rain { opacity: .42; filter: grayscale(1); }

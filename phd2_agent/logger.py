@@ -73,6 +73,17 @@ _CSV_FIELDS = [
     # termica o un intervento manuale. Si registra il fatto, non la causa.
     "focuser_position",
     "focuser_temperature",
+    # §135 — stazione meteo locale (aria, umidita', rugiada, brina, margine, vento,
+    # pressione relativa). Vuote senza stazione o con la lettura vecchia. Servono a
+    # verificare sui dati se il vento peggiora la guida e come scende il margine.
+    "meteo_temp_c",
+    "meteo_umidita",
+    "meteo_rugiada_c",
+    "meteo_brina_c",
+    "meteo_margine_c",
+    "meteo_vento_ms",
+    "meteo_raffica_ms",
+    "meteo_pressione_hpa",
     "diag_state",
     "diag_confidence",
     # §45/§46 — Layer-2 NINA: indice di trasparenza + stato + penalità N8 applicata al
@@ -116,6 +127,9 @@ class SessionLogger:
         # Riferimento duck-typed al controller per soglie attive, reference EMA del
         # motore e contesto del summary. Collegato da main.py (no import circolare).
         self.controller = None
+        # §135 — fonte delle colonne meteo_* (lo store della stazione, duck-typed:
+        # basta un metodo colonne_csv()). None = colonne vuote.
+        self.meteo = None
 
         # Statistiche di sessione
         self._total_frames = 0
@@ -127,6 +141,10 @@ class SessionLogger:
     def bind_controller(self, controller) -> None:
         """Collega il controller (per soglie attive, reference EMA, summary context)."""
         self.controller = controller
+
+    def bind_meteo(self, fonte) -> None:
+        """§135 — collega la stazione meteo locale per le colonne meteo_* del CSV."""
+        self.meteo = fonte
 
     def experimental_path(self) -> Path:
         """Percorso del file experimental_<session_id>.jsonl (§31)."""
@@ -201,6 +219,14 @@ class SessionLogger:
         if eng is not None and getattr(eng, "_last", None) is not None:
             nina_penalty = eng._last.metrics.get("nina_penalty", 0)
 
+        # §135 — stazione meteo: solo registrazione, nessuna decisione la legge.
+        meteo = {}
+        if self.meteo is not None:
+            try:
+                meteo = self.meteo.colonne_csv()
+            except Exception:
+                meteo = {}
+
         row = {
             "timestamp_iso": datetime.fromtimestamp(snapshot.timestamp).isoformat(timespec="seconds"),
             "ts": round(snapshot.timestamp, 2),
@@ -243,6 +269,14 @@ class SessionLogger:
             "ref_drift_pct": ref_drift_pct,                 # §100
             "focuser_position": focuser_position,           # §102
             "focuser_temperature": focuser_temperature,     # §102
+            "meteo_temp_c": meteo.get("meteo_temp_c"),              # §135
+            "meteo_umidita": meteo.get("meteo_umidita"),            # §135
+            "meteo_rugiada_c": meteo.get("meteo_rugiada_c"),        # §135
+            "meteo_brina_c": meteo.get("meteo_brina_c"),            # §135
+            "meteo_margine_c": meteo.get("meteo_margine_c"),        # §135
+            "meteo_vento_ms": meteo.get("meteo_vento_ms"),          # §135
+            "meteo_raffica_ms": meteo.get("meteo_raffica_ms"),      # §135
+            "meteo_pressione_hpa": meteo.get("meteo_pressione_hpa"),  # §135
             "diag_state": getattr(snapshot, "diag_state", "INSUFFICIENT_DATA"),
             "diag_confidence": int(getattr(snapshot, "diag_confidence", 0)),
             "transparency_index": transparency_index,   # §45
@@ -277,7 +311,7 @@ class SessionLogger:
         duration_s = time.time() - self._session_start.timestamp()
 
         summary = {
-            "schema_version": 9,   # §34 `evaluated`; §36 arcsec; §39 `reset_cause`; §45/§46 colonne trasparenza NINA + nina_penalty; §94 ancore in ombra + telemetria per-posa; §100 fondo cielo + riferimento del tracker; §101 target e filtro (chiave del modello); §102 stato del fuoco
+            "schema_version": 10,  # §34 `evaluated`; §36 arcsec; §39 `reset_cause`; §45/§46 colonne trasparenza NINA + nina_penalty; §94 ancore in ombra + telemetria per-posa; §100 fondo cielo + riferimento del tracker; §101 target e filtro (chiave del modello); §102 stato del fuoco; §135 stazione meteo locale
             "session_start": self._session_start.isoformat(),
             "session_id": self.session_id,
             "duration_minutes": round(duration_s / 60, 1),

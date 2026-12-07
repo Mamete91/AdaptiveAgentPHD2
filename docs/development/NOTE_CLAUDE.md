@@ -6688,6 +6688,7 @@ approvati i passi 1, 2, 3; autorizzato per ora **solo il passo 1**, questa corre
 ### Non verificato
 - Che il payload reale del plugin contenga i due campi: il codice li aggiunge e il FITS li ha, ma la prova e' la
   prima notte con l'Agente 3.4.2 (colonne del CSV piene, `/status` -> `nina.metrics.image.focuser_temperature`).
+- **Verificato in campo il 07/12/2026** (Agente 3.5.0, che contiene il §133): vedi il §135.
 
 ### Aperto
 - La EAF segna diversi gradi meno dell'aria: stanotte -6,1 °C contro -1,1 °C di OpenWeatherMap, e l'operatore riferisce
@@ -6741,6 +6742,101 @@ Salva. I dati arrivano solo quando l'Agente e' acceso.
 - Che l'app accetti il percorso cosi' scritto e che l'invio passi il firewall del Minix (la porta 8080 e' gia'
   raggiungibile dalla rete: verificato dal Lenovo).
 - Il valore del PASSKEY: si legge da `/status` e, se si vuole il filtro, si copia nel config.
+- **Ricezione verificata in campo la notte 06-07/12/2026**: vedi il §135.
 
 ### Prossimo (passo 3, da autorizzare)
 Punto di rugiada e di brina dalla stazione; margine = temperatura del telescopio (EAF, §133) meno la soglia.
+
+## §135 — Punto di brina, margine e scheda «Stazione meteo» (passo 3) — agente v3.6.0 (2026-12-07)
+
+**Perche'.** Il §134 porta i dati della stazione all'Agente; serviva leggerli: sapere quando la fascia
+anticondensa serve davvero (sospettata di peggiorare guida e FWHM sull'RC8, §133/§134) e vedere vento e pressione
+accanto alla guida.
+
+### Verifiche sul campo di §133 e §134 (notte 06-07/12/2026, Agente 3.5.0 sul Minix)
+- §133: dalle 00:46 le colonne del fuoco del CSV sono piene (oltre 28 righe gia' a quell'ora, -6,84 °C, posizione
+  38461). Il dato del plugin arriva e non viene piu' scartato.
+- §134: prima lettura alle 00:38 (23:38 UTC), ultima alle 08:43; **455 invii, nessun buco**. Console
+  WS2900_V2.01.12, `stationtype` EasyWeatherV1.7.6. Campi veri del firmware: PASSKEY, baromabsin, baromrelin,
+  dailyrainin, dateutc, eventrainin, freq, hourlyrainin, humidity, humidityin, maxdailygust, model, monthlyrainin,
+  rainratein, solarradiation, stationtype, tempf, tempinf, totalrainin, uv, vpd, weeklyrainin, wh65batt, winddir,
+  windgustmph, windspeedmph, yearlyrainin.
+- Due trappole dell'app, risolte dall'operatore: il telefono aveva scritto `Meteo/ecowitt` con la maiuscola, e lo
+  stato era rimasto «Disabilitato». Diagnosi leggendo la stazione (comandi 0x2A e 0x51). Il firewall del Minix
+  lascia passare l'invio.
+- La EAF segna circa 7 °C meno dell'aria della stazione: e' un oggetto esposto al cielo. Margine dell'aria durante
+  le pose fra 3,9 e 4,3 °C (minimo 3,2 alle 06:15), fascia spenta, nessuna brina sulle immagini.
+
+### Decisioni dell'operatore (07/12/2026)
+- Fanno fede **solo i dati della stazione**; la EAF e' solo informativa. Margine = aria (stazione) meno punto di
+  brina/rugiada (stazione). Corregge il "prossimo" del §134, che pensava alla temperatura della EAF.
+- Scheda «Stazione meteo» accanto a Trasparenza e casella «Condensa» nella striscia, approvate su bozza disegnata
+  col foglio di stile vero ("molto molto bella"). Tre livelli con soglie provvisorie 5 e 3 °C nel config; battito
+  lento solo sul rosso. Vento in **m/s**, pressione **relativa** (livello del mare); interno, radiazione e UV
+  **tolti**; vento e pressione **anche nel CSV**.
+
+### Implementazione
+- `phd2_agent/meteo_locale.py`, funzioni pure:
+  - `punto_di_rugiada`, `punto_di_brina`, `pressione_vapore_hpa`: Magnus con i coefficienti di Sonntag 1990 (WMO),
+    acqua 17,62/243,12, ghiaccio 22,46/272,62; umidita' riferita all'acqua anche sotto zero.
+  - `soglia_condensa`: brina se il punto di rugiada e' sotto zero, altrimenti rugiada.
+  - `livello_condensa`: verde, giallo, rosso.
+  - `pendenza_per_ora` (minimi quadrati) e `verso_margine`: sotto 0,2 °C/h e' "stabile".
+  - `tendenza_pressione`: Met Office sulle 3 ore, media di 10 minuti agli estremi, variazione al decimo; da 1 ora
+    la variazione sul tempo disponibile senza parola.
+  - `serie_pressione`: passi di 10 minuti, i buchi restano buchi.
+  - `cardinale` (16 punte, O = ovest) e `batteria_esterna_bassa` (`wh65batt` 0/1, altro = None).
+  - Nuova conversione `maxdailygust` -> `raffica_max_giorno_ms`.
+- Lo store tiene la storia (istante, margine, pressione) degli ultimi ~3 h 20 min, solo in memoria. Soglie dal
+  config. `status_block()` aggiunge:
+  - `condensa`: tipo, rugiada, brina, soglia, margine, livello, tendenza, verso, soglie. Il livello e' "vecchio"
+    con la lettura vecchia: mai un colore su un dato fermo.
+  - `pressione`: hPa, tendenza, serie.
+  - `vento`, `pioggia`, `batteria_esterna_bassa`.
+  Ogni blocco e' None se la stazione non manda i dati che servono. `colonne_csv()` e' vuota con la lettura vecchia.
+- `logger.py`: 8 colonne dopo il fuoco (`meteo_temp_c`, `meteo_umidita`, `meteo_rugiada_c`, `meteo_brina_c`,
+  `meteo_margine_c`, `meteo_vento_ms`, `meteo_raffica_ms`, `meteo_pressione_hpa`). `bind_meteo()` duck-typed, una
+  fonte rotta non ferma il CSV. **schema_version 10**.
+- `config.py` / `config.toml`: `soglia_verde_c = 5.0`, `soglia_gialla_c = 3.0`. Soglie incoerenti (giallo non
+  sotto il verde, o negative): avviso e valori di fabbrica. `main.py`: soglie allo store, `bind_meteo`.
+- Dashboard:
+  - `index.html`: icone `i-brina` e `i-goccia` nel vocabolario, casella `l1-meteo` nascosta, scheda `meteo-card`
+    fra Trasparenza e Cielo dalla guida, capitolo 06 della guida IT/EN.
+  - `style.css`: blocco §135. La striscia passa a sei colonne solo con `con-meteo`, due sotto i 900 px. La Taratura
+    di partenza va a capo con quattro schede nella riga.
+  - `app.js`: `updateMeteo()` e `mtSpark()`. Solo presentazione, numeri all'italiana; zone della barra calcolate
+    dalle soglie dell'Agente.
+- Test: `tests/test_meteo_locale.py` +35, cioe' le formule con valori di controllo e il dato vero delle 04:00
+  (-0,28 °C, 74 %: rugiada -4,36, brina -3,85), confini dei livelli, rumore dell'umidita' e della pressione, scala
+  Met Office, finestra parziale, serie con buchi, cardinali, batteria, store con orologio finto, dati vecchi,
+  stazione senza vento/pioggia, CSV, config, `/status`. `test_reset_cause_logged_in_csv`: schema 10. Suite **814**.
+- `__about__.py` 3.6.0.
+
+### Fatti dai dati veri che hanno deciso il disegno
+- L'umidita' arriva in punti interi: ogni scatto sposta il margine di circa 0,2 °C. Con due soli invii la freccia
+  cambierebbe verso a ogni minuto: si usa la retta sull'ultima mezz'ora (minimo 5 invii su 15 minuti).
+- La pressione salta di 0,1-0,2 hPa fra un invio e l'altro: medie di 10 minuti per la tendenza, e la curva ha
+  un'altezza minima di 2 hPa.
+- Con l'umidita' ferma aria e punto di brina scendono quasi insieme: di notte il margine cala soprattutto perche'
+  sale l'umidita'.
+- Rigiocando gli invii della notte nello store: alle 04:00 margine 3,57 °C giallo, in calo di 0,38 °C/h, pressione
+  1027,5 hPa in lento calo (-0,2 in 3 h). Coincide con la bozza approvata.
+
+### Verificato prima del rilascio
+- Dashboard vera servita dal `server.app` vero, con uno store alimentato dagli invii della notte: sette casi
+  (notte, rosso, verde/rugiada, dati vecchi, pioggia con batteria scarica, prime ore con tendenza parziale, nessuna
+  stazione). Nessun errore in console. Senza stazione la scheda e la casella spariscono e la striscia torna a 5.
+
+### Non verificato
+- Le soglie 5 e 3 °C: provvisorie, da tarare sulle notti, anche col test A/B della fascia.
+- Il battito lento e «riduci animazioni» sul browser del Minix.
+- I nomi inglesi dei menu dell'app Ecowitt nella guida EN ("Others -> DIY Upload Servers -> Customized"): quelli
+  italiani sono verificati sugli screenshot, quelli inglesi no.
+- Il margine e' quello dell'aria: le superfici esposte al cielo sono piu' fredde, ma di quanto per il tubo e il
+  secondario dell'RC8 nessun dato lo dice.
+
+### Limiti noti
+- La storia vive in memoria: le 3 ore di pressione ricominciano a ogni avvio dell'Agente, cioe' ogni sera con
+  NINA.
+- La stazione invia a un indirizzo fisso (192.168.1.105): se il router cambia l'indirizzo del Minix i dati vanno
+  nel vuoto. Rimedio lato operatore: prenotazione DHCP nel router.

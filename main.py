@@ -197,7 +197,11 @@ def main():
         passkey=cfg.meteo_locale.passkey,
         salva_grezzi=cfg.meteo_locale.salva_grezzi,
         cartella_grezzi=cfg.logging.csv_dir,
+        soglia_verde_c=cfg.meteo_locale.soglia_verde_c,      # §135
+        soglia_gialla_c=cfg.meteo_locale.soglia_gialla_c,    # §135
     )
+    # §135 — le colonne meteo_* del CSV di sessione (vuote senza stazione).
+    session_logger.bind_meteo(meteo_store)
 
     # --- Dashboard ---
 

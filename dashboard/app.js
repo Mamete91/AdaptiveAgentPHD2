@@ -296,6 +296,7 @@ function applyFullStatus(data) {
   // §45 — Transparency Index (NINA, Layer-2)
   updateTransparency(data.nina);
   updateRecoveryHint(data.recovery_hint, data.safety);
+  updateMeteo(data.meteo_locale);   // §135 — solo se una stazione invia
   syncOpsRow();            // §96 — la riga operativa esiste solo se ha contenuto
   updateLevel1(data);      // §81 — include lo slot SESSIONE
   updateLevel2(data);      // §82 — solo in deviazione
@@ -631,7 +632,8 @@ const TRANSP_STATE = {
 function syncOpsRow() {
   const row = el('ops-row');
   if (!row) { return; }
-  const qualcosaDaDire = ['ga-baseline-card', 'transparency-card', 'recovery-card'].some(id => {
+  const qualcosaDaDire = ['ga-baseline-card', 'transparency-card', 'meteo-card',
+                          'recovery-card'].some(id => {
     const c = el(id);
     return c && c.style.display !== 'none';
   });
@@ -994,6 +996,197 @@ function updateTransparency(nina) {
       freshEl.style.color = '#f87171';
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+//  §135 — Stazione meteo locale (scheda + casella «Condensa»).
+//  La logica (punto di brina, margine, livelli, tendenze) sta nell'Agente, con i
+//  suoi test: qui si mostra soltanto. Senza stazione non compare nulla; con i
+//  dati vecchi tutto diventa grigio: mai un colore su un dato fermo.
+// ---------------------------------------------------------------------------
+const MT_LV   = { verde: 'lv-green', giallo: 'lv-yellow', rosso: 'lv-red', vecchio: 'lv-stale' };
+const MT_TONE = { verde: 'tone-green', giallo: 'tone-yellow', rosso: 'tone-red mt-pulse', vecchio: '' };
+const MT_MSG  = {
+  verde:   () => 'Asciutto: la fascia non serve',
+  giallo:  () => 'Attenzione: fascia al minimo o paraluce',
+  rosso:   (tipo) => `Rischio ${tipo}: accendi la fascia`,
+  vecchio: () => 'Dati vecchi: il margine non è aggiornato',
+};
+const MT_FRECCIA = { calo: '↘', aumento: '↗', stabile: '→' };
+const MT_SCALA_MIN = 8;          // °C: fondo scala minimo della barra del margine
+const MT_SPARK_SPAN_MIN = 2;     // hPa: i salti di 0,1-0,2 della stazione restano piatti
+
+// Numero all'italiana: virgola e meno tipografico, mai "−0,0".
+function nIt(v, dec) {
+  if (v == null || !isFinite(v)) { return '—'; }
+  let r = Number(Number(v).toFixed(dec));
+  if (r === 0) { r = 0; }
+  return r.toFixed(dec).replace('.', ',').replace('-', '−');
+}
+function nItSegno(v, dec) {
+  const t = nIt(v, dec);
+  return (Number(Number(v).toFixed(dec)) > 0 ? '+' : '') + t;
+}
+function mtEta(s) {
+  if (s == null) { return ''; }
+  s = Math.round(s);
+  return s < 60 ? `${s} s fa` : `${Math.round(s / 60)} min fa`;
+}
+function mtDurata(s) {
+  const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60;
+  return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`;
+}
+// Testo con parti in grassetto, senza innerHTML: [testo, ['b', testo], ...]
+function mtRich(id, parti) {
+  const n = el(id);
+  if (!n) { return; }
+  n.replaceChildren(...parti.map(x => {
+    if (Array.isArray(x)) { const b = document.createElement('b'); b.textContent = x[1]; return b; }
+    return document.createTextNode(x);
+  }));
+}
+function mtVerso(c) {
+  if (c.verso === 'cala') { return `↘ cala ${nIt(Math.abs(c.tendenza_c_h), 1)} °C/h`; }
+  if (c.verso === 'sale') { return `↗ sale ${nIt(c.tendenza_c_h, 1)} °C/h`; }
+  if (c.verso === 'stabile') { return '→ stabile'; }
+  return ' ';
+}
+
+function updateMeteo(m) {
+  const card = el('meteo-card'), slot = el('l1-meteo'), strip = el('l1-strip');
+  if (!card || !slot) { return; }
+  const presente = !!(m && m.enabled && m.accettati > 0);
+  card.style.display = presente ? '' : 'none';
+  slot.hidden = !presente;
+  if (strip) { strip.classList.toggle('con-meteo', presente); }
+  if (!presente) { return; }
+
+  const fresco = !!m.fresh;
+  const v = m.valori || {};
+  card.classList.toggle('mt-stale', !fresco);
+  el('mt-dot').className = 'status-dot ' + (fresco ? 'connected' : 'disconnected');
+  el('mt-fresh').textContent = (fresco ? 'locale · ' : 'dati vecchi · ') + mtEta(m.age_s);
+  el('mt-temp').textContent = nIt(v.temp_c, 1);
+  el('mt-rh').textContent = v.umidita != null ? `${v.umidita} %` : '—';
+
+  // --- condensa
+  const c = m.condensa;
+  el('mt-dew').hidden = !c;
+  el('mt-soglia-box').hidden = !c;
+  let tip = '';
+  if (c) {
+    const brina = c.tipo === 'brina';
+    const lv = c.livello in MT_LV ? c.livello : 'vecchio';
+    el('mt-soglia-lbl').textContent = brina ? 'Brina a' : 'Rugiada a';
+    el('mt-soglia').textContent = `${nIt(c.soglia_c, 1)} °C`;
+    el('mt-dew').className = 'mt-dew ' + MT_LV[lv];
+    el('mt-dew-u').setAttribute('href', brina ? '#i-brina' : '#i-goccia');
+    el('mt-dew-lbl').textContent = brina ? 'Margine dalla brina' : 'Margine dalla rugiada';
+    el('mt-dew-val').textContent = `${nIt(c.margine_c, 1)} °C`;
+    el('mt-dew-trend').textContent = fresco ? mtVerso(c) : ' ';
+    el('mt-msg').textContent = MT_MSG[lv](c.tipo);
+
+    // barra: le zone seguono le soglie dell'Agente (config [meteo_locale])
+    const g = c.soglia_gialla_c, vd = c.soglia_verde_c;
+    const max = Math.max(MT_SCALA_MIN, Math.ceil(vd + 3));
+    const zona = c.margine_c < g ? 'red' : (c.margine_c < vd ? 'yellow' : 'green');
+    [['red', g], ['yellow', vd - g], ['green', max - vd]].forEach(([z, w]) => {
+      const n = el('mt-z-' + z);
+      n.style.flex = String(w);
+      n.classList.toggle('on', fresco && z === zona);
+    });
+    el('mt-mark').style.left = `${Math.min(Math.max(c.margine_c, 0), max) / max * 100}%`;
+    [['mt-s-gialla', g], ['mt-s-verde', vd]].forEach(([id, x]) => {
+      el(id).textContent = nIt(x, x % 1 ? 1 : 0);
+      el(id).style.left = `${x / max * 100}%`;
+    });
+    el('mt-s-max').textContent = `${max} °C`;
+    el('mt-s-max').style.left = '100%';
+
+    // casella della striscia
+    const Tipo = brina ? 'Brina' : 'Rugiada';
+    const freccia = { cala: ' ↘', sale: ' ↗', stabile: ' →' }[c.verso] || '';
+    const titolo = { verde: 'Asciutto', giallo: `${Tipo}: attenzione`,
+                     rosso: `Rischio ${c.tipo}`, vecchio: 'Dati vecchi' }[lv];
+    const val = lv === 'vecchio'
+      ? `${mtDurata(m.age_s || 0)} senza invii`
+      : `margine ${nIt(c.margine_c, 1)} °C${freccia}`;
+    tip = `CONDENSA — ${titolo.toUpperCase()}\n` +
+      (lv === 'vecchio'
+        ? `Nessun invio dalla stazione da ${mtDurata(m.age_s || 0)}: il margine non è aggiornato.`
+        : `L'aria deve scendere ancora di ${nIt(c.margine_c, 1)} °C prima che si formi la ${c.tipo} ` +
+          `(punto di ${c.tipo} ${nIt(c.soglia_c, 1)} °C, dalla stazione meteo locale).`) +
+      "\nIl tubo e le ottiche esposte al cielo sono più fredde dell'aria: il margine vero su di loro è più piccolo." +
+      `\n\nVerde da ${nIt(vd, 1)} °C, giallo tra ${nIt(g, 1)} e ${nIt(vd, 1)}, rosso sotto ${nIt(g, 1)} ` +
+      '(soglie provvisorie, nel file di configurazione).\nSolo informazione: non sospende e non accende nulla.';
+    l1('meteo', brina ? 'brina' : 'goccia', MT_TONE[lv], titolo, val, tip);
+  } else {
+    l1('meteo', 'goccia', '', 'Nessuna misura', 'servono aria e umidità',
+       "CONDENSA\nLa stazione non manda temperatura e umidità dell'aria: il margine non si può calcolare.");
+  }
+
+  // --- vento e pressione
+  const w = m.vento, p = m.pressione;
+  el('mt-wind-cell').hidden = !w;
+  el('mt-press-cell').hidden = !p;
+  el('mt-grid').hidden = !w && !p;
+  el('mt-grid').classList.toggle('mt-one', !w || !p);
+  if (w) {
+    el('mt-wind').textContent = nIt(w.media_ms, 1);
+    el('mt-gust').textContent = nIt(w.raffica_ms, 1);
+    el('mt-gust-max').textContent = nIt(w.raffica_max_giorno_ms, 1);
+    const ago = el('mt-needle');
+    if (w.dir_gradi != null) {
+      ago.setAttribute('transform', `rotate(${w.dir_gradi} 32 32)`);
+      ago.style.visibility = '';
+      mtRich('mt-dir', ['da ', ['b', w.dir_cardinale || '—'], ` · ${Math.round(w.dir_gradi)}°`]);
+    } else {
+      ago.style.visibility = 'hidden';
+      mtRich('mt-dir', ['direzione —']);
+    }
+  }
+  if (p) {
+    el('mt-press').textContent = nIt(p.hpa, 1);
+    const t = p.tendenza;
+    if (!t) {
+      mtRich('mt-press-trend', ['tendenza dopo 1 h']);
+      el('mt-press-delta').textContent = ' ';
+    } else if (t.completa) {
+      mtRich('mt-press-trend', [`${MT_FRECCIA[t.verso] || ''} `, ['b', t.descrizione || '—']]);
+      el('mt-press-delta').textContent = `${nItSegno(t.delta_hpa, 1)} hPa in 3 h`;
+    } else {
+      mtRich('mt-press-trend', [`${MT_FRECCIA[t.verso] || ''} `, ['b', `${nItSegno(t.delta_hpa, 1)} hPa`]]);
+      el('mt-press-delta').textContent = `in ${mtDurata(t.finestra_s)}`;
+    }
+    mtSpark(p.serie || []);
+  }
+
+  // --- pioggia e batteria
+  const r = m.pioggia;
+  el('mt-rain').hidden = !r;
+  if (r) {
+    mtRich('mt-rain-txt', [['b', nIt(r.mm_h, 1)], ' mm/h · oggi ', ['b', nIt(r.giorno_mm, 1)], ' mm']);
+    el('mt-rain').classList.toggle('wet', fresco && !!r.piove);
+  }
+  el('mt-batt').hidden = m.batteria_esterna_bassa !== true;
+}
+
+// Curva della pressione (ultime 3 ore a passi di 10 minuti, dall'Agente).
+function mtSpark(serie) {
+  const linea = el('mt-spark-line'), punto = el('mt-spark-dot');
+  if (!linea || !punto) { return; }
+  if (!serie.length) { linea.setAttribute('points', ''); punto.setAttribute('d', ''); return; }
+  const W = 150, H = 30, pad = 3, inizio = 170;
+  const vals = serie.map(s => s.hpa);
+  const mid = (Math.max(...vals) + Math.min(...vals)) / 2;
+  const span = Math.max(Math.max(...vals) - Math.min(...vals), MT_SPARK_SPAN_MIN);
+  const xy = serie.map(s => [
+    (inizio - s.min_fa) / inizio * W,
+    H - pad - (s.hpa - (mid - span / 2)) / span * (H - 2 * pad),
+  ]);
+  linea.setAttribute('points', xy.length > 1 ? xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ') : '');
+  const [lx, ly] = xy[xy.length - 1];
+  punto.setAttribute('d', `M${lx.toFixed(1)} ${ly.toFixed(1)}h0`);   // tratto nullo, testa tonda
 }
 
 // ---------------------------------------------------------------------------
